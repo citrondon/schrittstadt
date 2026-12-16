@@ -20,19 +20,36 @@ function windowPane(x, y, w, h, light) {
   box(x, y + h * 0.45, w, 1, beam)
   box(x - 2, y + h + 1, w + 4, 2, '#ac6152')
 }
+export function flowerBed(center, y, type) {
+  const bloom = paints.Garten[type]
+  oval(center, y + 2, 10, 2, '#4d633e')
+  box(center - 8, y + 1, 17, 2, '#80523e')
+  for (let j = -1; j <= 1; j++) {
+    const px = center + j * 6
+    const top = y - [6, 8, 11, 4][type] - (j === 0 ? 3 : 0)
+    if (type === 3) {
+      box(px - 1, top, 3, y + 2 - top, '#ffedba')
+      box(px - 2, top - 1, 5, 3, bloom)
+      box(px - 1, top - 2, 3, 1, bloom)
+      box(px - 1, top - 1, 1, 1, '#fff5d5')
+      box(px + 1, top, 1, 1, '#fff5d5')
+      continue
+    }
+    box(px, top, 1, y + 2 - top, '#345d3f')
+    box(px - 2, y - 2, 2, 2, '#69a341')
+    box(px + 1, y - 4, 2, 2, '#95ce55')
+    if (type === 1) {
+      box(px, top - 3, 1, 7, '#7555ad')
+      for (let k = 0; k < 3; k++) box(px - 1, top - 2 + k * 2, 3, 1, bloom)
+    } else {
+      const r = type === 2 ? 3 : 2
+      oval(px, top, r, r, bloom)
+      oval(px, top, 1, 1, type === 2 ? '#774036' : '#ffe993')
+    }
+  }
+}
+
 export function cottage(x, y, light, variant = 0, design) {
-  if (design)
-    for (const side of [-1, 1])
-      for (let j = 0; j < 3; j++) {
-        const px = x + side * (34 + j * 5),
-          py = y - 2 + (j % 2)
-        const type = design.Garten
-        const h = [5, 9, 13, 4][type] + (j % 2) * 2
-        box(px, py - h, 2, h, type === 3 ? '#fff1c7' : '#4a7339')
-        oval(px + 1, py - h, type === 1 ? 1 : 3, type === 1 ? 4 : 2, paints.Garten[type])
-        if (type === 2) oval(px + 1, py - h, 1, 1, '#774036')
-        if (type === 3) box(px, py - h - 1, 1, 1, '#fff5d5')
-      }
   const rand = random(9873)
   const wall = variant ? '#bd7763' : paints.Fassade[design?.Fassade ?? 0]
   const roof = variant ? '#45699e' : paints.Dach[design?.Dach ?? 0]
@@ -103,6 +120,11 @@ export function cottage(x, y, light, variant = 0, design) {
     box(x + start, y - 10, 15, 2, '#49704a')
     for (let j = 0; j < 5; j++)
       box(x + start + rand() * 14, y - 10 - rand() * 3, 2, 2, ['#ff8176', '#ffce63', '#9ccd66'][j % 3])
+  }
+  // Both beds sit in front of the foundation, clear of the doorway.
+  if (design) {
+    flowerBed(x - 39, y, design.Garten)
+    flowerBed(x + 39, y, design.Garten)
   }
 }
 export function lamp(x, y, light) {

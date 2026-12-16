@@ -1,7 +1,7 @@
 import { animatePreview } from './studio.js'
 import { choices, paints, crest, flag, signboard, designLock } from './heraldry.js'
 import { ctx, use, box, oval, pine } from './scenery.js'
-import { cottage } from './village.js'
+import { cottage, flowerBed } from './village.js'
 export function postcard(g, c, t, d = c.design, confetti = false) {
   const old = ctx
   use(g)
@@ -26,7 +26,7 @@ export function postcard(g, c, t, d = c.design, confetti = false) {
     box(0, 99, 208, 2, '#ffd889')
     for (const x of [0, 12, 104, 198, 207]) pine(x, 88, 35 + (x % 20), x + 53)
     for (let x = 0; x < 208; x += 7) box(x, 91 + (x % 5), 2, 2, x % 2 ? '#ffeb86' : '#ffe6e9')
-    cottage(60, 92, 0.85, 0, d)
+    cottage(52, 92, 0.85, 0, d)
     flag(g, d, 110, 66, t)
     signboard(g, d, c.townLabel, c.people, 154, 96)
     if (confetti)
@@ -47,6 +47,24 @@ const groups = {
   Haus: ['Dach', 'Fassade', 'Tür'],
   Garten: ['Garten', 'Fahne'],
 }
+function optionArt(key, design) {
+  const icon = document.createElement('canvas')
+  icon.setAttribute('aria-hidden', 'true')
+  icon.width = icon.height = key === 'Fahne' ? 42 : key === 'Garten' ? 23 : 19
+  const g = icon.getContext('2d')
+  if (key === 'Fahne') flag(g, design, 9, 40, 0)
+  else if (key === 'Garten') {
+    const prior = ctx
+    use(g)
+    try {
+      flowerBed(11, 18, design.Garten)
+    } finally {
+      use(prior)
+    }
+  } else crest(g, design, 9, 9)
+  return icon
+}
+
 export function townStudio(ui, back = ui.close, done = back) {
   const c = ui.city(),
     d = { ...c.design }
@@ -54,17 +72,19 @@ export function townStudio(ui, back = ui.close, done = back) {
     key = 'Symbol'
   ui.show(
     'Stadt gestalten',
-    `<div class="atelier"><div class="mirror"><canvas id="postcard" width="208" height="112" aria-label="Vorschau von Haus und Ortsschild"></canvas>
+    `<div class="atelier townDesign"><div class="mirror"><canvas id="postcard" width="208" height="112" aria-label="Vorschau von Haus, Garten, Fahne und Ortsschild"></canvas>
  <div class="crest86"><canvas width="42" height="42" id="shield86"></canvas><div><strong id="place86"></strong><small id="motto86"></small></div></div></div>
- <div class="picker"><div id="townGroups" class="choices86"></div><div id="townParts" class="chips86"></div><div id="townItems" class="colors86"></div><div id="need86" role="status"></div></div></div>
+ <div class="picker"><div id="townGroups" class="choices86"></div><div id="townParts" class="chips86"></div><div id="townItems" class="colors86"></div></div></div>
+ <div id="need86" role="status"></div>
  <div class="bar86"><button id="reset86" class="action secondary">Zurücksetzen</button><button id="cancel86" class="action secondary">Abbrechen</button><button class="action primary" id="townApply">Übernehmen</button></div>`,
   )
   const el = (id) => document.getElementById(id)
   el('dialog').classList.add('studio')
   if (back !== ui.close && done !== back) ui.parent(back)
-  ui.guard(() => JSON.stringify(d) !== JSON.stringify(c.design))
+  const changed = () => Object.keys(d).some((k) => d[k] !== c.design[k])
+  ui.guard(changed)
   el('place86').textContent = c.townLabel
-  const lock = (k, i) => (ui.demo() ? '' : designLock(c, k, i))
+  const lock = (k, i) => (ui.demo() || c.design[k] === i ? '' : designLock(c, k, i))
   function draw() {
     const tabs = Object.keys(groups)
     function row(id, names, current, change) {
@@ -75,21 +95,20 @@ export function townStudio(ui, back = ui.close, done = back) {
           b.textContent = name
           b.setAttribute('aria-pressed', String(name === current))
           if (id === 'townItems') {
-            if (paints[key]) b.style.setProperty('--swatch', paints[key][i])
-            if (key === 'Symbol' || key === 'Form') {
-              const icon = document.createElement('canvas')
-              icon.width = icon.height = 19
-              crest(icon.getContext('2d'), { ...d, [key]: i }, 9, 9)
-              b.prepend(icon)
-            }
-            if (lock(key, i)) {
+            if (paints[key] && key !== 'Garten') b.style.setProperty('--swatch', paints[key][i])
+            else b.prepend(optionArt(key, { ...d, [key]: i }))
+            const reason = lock(key, i)
+            if (reason) {
               b.className = 'locked86'
-              b.title = lock(key, i)
+              b.title = reason
+              b.setAttribute('aria-label', name + ' · Gesperrt · ' + reason)
             }
           }
           b.onclick = () => {
+            const previous = key
             change(name, i)
             draw()
+            if (key !== previous) el('townItems').scrollTop = 0
             el(id).children[i]?.focus({ preventScroll: true })
           }
           return b
@@ -101,11 +120,13 @@ export function townStudio(ui, back = ui.close, done = back) {
       key = groups[group][0]
     })
     row('townParts', groups[group], key, (v) => (key = v))
+    el('townItems').classList.toggle('gardenOptions', group === 'Garten')
     row('townItems', choices[key], choices[key][d[key]], (_, i) => (d[key] = i))
-    const block = Object.keys(d).find((k) => lock(k, d[k]))
+    const block = lock(key, d[key]) ? key : Object.keys(d).find((k) => lock(k, d[k]))
     el('townApply').disabled = !!block
+    el('reset86').disabled = !changed()
     el('need86').textContent = block
-      ? 'Gesperrt · ' + choices[block][d[block]] + ' · ' + lock(block, d[block])
+      ? 'Gesperrt · ' + block + ' · ' + choices[block][d[block]] + ' · ' + lock(block, d[block])
       : key + ' · ' + choices[key][d[key]]
     const g = el('shield86').getContext('2d')
     g.clearRect(0, 0, 42, 42)
@@ -120,6 +141,7 @@ export function townStudio(ui, back = ui.close, done = back) {
   el('reset86').onclick = () => {
     Object.assign(d, c.design)
     draw()
+    el('townItems').querySelector('[aria-pressed=true]').focus()
   }
   el('townApply').onclick = () => {
     if (c !== ui.city() || Object.keys(d).some((k) => lock(k, d[k]))) return
