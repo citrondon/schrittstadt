@@ -90,7 +90,7 @@ export function tutorial(ui, registry) {
       'Welches Wappen soll auf unserer Fahne wehen? Gestalte unser Haus und sieh dir den Entwurf für das Ortsschild an.',
       goal
         ? 'Geschafft! Deine ersten 50 Meter zählen schon.'
-        : 'Stell unten mit + und − das Tempo deines Laufbands ein und wähle „Starten“. Oder nutze die Pixel Watch. Deine Meter zählen auch über mehrere Runden.',
+        : 'Stell unten mit + und − das Tempo deines Laufbands ein und wähle „Starten“. Oder verbinde dein Android-Handy oder deine Uhr. Deine Meter zählen auch über mehrere Runden.',
       park
         ? 'Ein Park ist schon da. Hier können wir unser Ortsschild einweihen!'
         : 'Ein grüner Platz für unser Fest! Wir können einen Park für 2 Gold und 1 Holz pflanzen. Du kannst den Platz auch selbst im Stadtplan wählen.',
@@ -114,7 +114,7 @@ export function tutorial(ui, registry) {
             },
             'primary',
           ],
-          ['Pixel Watch', ui.watch],
+          ['Handy oder Uhr', ui.watch],
         )
     }
     if (step === 4) {
@@ -200,12 +200,8 @@ export function tutorial(ui, registry) {
   return {
     open,
     sync,
-    init(fresh) {
+    init() {
       const c = ui.city()
-      if (!c.founding && fresh) {
-        open(0)
-        return
-      }
       // The earlier tour did not record quest actions. Offer the new story without interrupting an existing game.
       if (!c.founding && p.tutorial >= 0 && p.tutorial < 6) {
         c.founding = { active: true, step: 0 }

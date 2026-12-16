@@ -118,6 +118,33 @@ try {
     const local = createWorld(localCanvas, tip, () => false)
     state.city = source
     local.draw(1, state)
+    // A block behind the first-person camera should not add thousands of
+    // instances. Turn around and verify the same block is actually rendered.
+    const localGL = localCanvas.getContext('webgl2')
+    const drawInstances = localGL.drawElementsInstanced.bind(localGL)
+    let boxes = 0
+    localGL.drawElementsInstanced = (...args) => {
+      if (args[1] === 36) boxes += args[4]
+      drawInstances(...args)
+    }
+    const count = (t) => {
+      boxes = 0
+      local.draw(t, state)
+      return boxes
+    }
+    source.land = 5
+    source.revision++
+    local.keyEvent({ key: 'v' }, true)
+    const empty = count(1)
+    for (let z = 48; z < 57; z++)
+      for (let x = 35; x < 47; x++) source.plots[point(x, z)] = { name: 'Fabrik', level: 1 }
+    source.revision++
+    const behind = count(1)
+    local.keyEvent({ key: 'ArrowRight' }, true)
+    for (let i = 1; i <= 20; i++) count(1 + i * 0.08)
+    local.keyEvent({ key: 'ArrowRight' }, false)
+    const facing = count(2.6)
+    local.keyEvent({ key: 'v' }, true)
     local.enter(0)
     local.draw(2, state)
     modes.push(local.overhead())
@@ -142,6 +169,9 @@ try {
     }
     return {
       repeat,
+      empty,
+      behind,
+      facing,
       lights,
       snow,
       moving,
@@ -165,6 +195,8 @@ try {
   })
   assert.equal(result.error, 0)
   assert.equal(result.repeat, 0)
+  assert.ok(result.empty > 0 && result.behind <= result.empty + 100, JSON.stringify(result))
+  assert.ok(result.facing > result.behind + 1000, JSON.stringify(result))
   assert.ok(result.lights > 10000 && result.snow > 1000 && result.moving > 0)
   assert.equal(result.economyWidth, 380)
   assert.equal(result.daylight, 0)

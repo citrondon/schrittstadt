@@ -765,7 +765,7 @@ function chooseDevice() {
     [
       ['Mit Android-Handy', guide.download, 'primary'],
       ['Mit Smartwatch', () => watchWizard(ui, profile, chooseDevice, showWatch)],
-      ['Manuell spielen', () => tour.init(true)],
+      ['Manuell spielen', () => nav.go('tutorial')],
       ['Überspringen', close],
     ])
 }
@@ -1171,7 +1171,7 @@ async function init() {
     }
     accountAbsence()
     if (!loaded && !history.length && !active) chooseDevice()
-    else tour.init(false)
+    else tour.init()
     if (run?.watch) connectWatch()
     lastUpdate = performance.now()
     setButtons()

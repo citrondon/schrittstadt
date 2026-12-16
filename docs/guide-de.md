@@ -1,4 +1,4 @@
-# Schrittstadt 10.2.0 · Schritte mit Handy oder Uhr
+# Schrittstadt 10.2.1 · Schritte mit Handy oder Uhr
 
 Schrittstadt läuft auf deinem eigenen Rechner. Du kannst direkt mit dem Laufband losgehen, eine Stadt bauen und mit Freunden online oder über Stadtdateien spielen. Der PC steuert das Laufband nicht. Stelle das Tempo mit deiner Fernbedienung ein.
 
@@ -105,7 +105,7 @@ Für den zusätzlichen Oberflächentest starte den lokalen Testserver mit eigene
 
 Die JavaScript-Tests verwenden Node 24. Für Windows wird zusätzlich NSIS mit makensis im Suchpfad benötigt, für Linux squashfs-tools. Der Linux-Build prüft die SHA-256-Prüfsumme der AppImage-Laufzeit. Pakete liegen anschließend im Ordner `release`. Der mitgelieferte Workflow kann ausschließlich manuell ausgelöst werden.
 
-Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.2.1` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
+Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.2.2` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
 
 ### Online-Dienst im Testbetrieb
 

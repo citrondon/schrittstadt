@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -47,9 +48,13 @@ def smoke():
         else:
             raise TimeoutError("Launcher did not answer the status request") from last_error
         assert status["version"] == BASE and status["platform"] == PLATFORM, status
-        for asset in ["index.html", "app.js", "phoneSetup.js", "vendor/qrcode.js"]:
-            with urlopen(origin + "/" + asset, timeout=5) as response:
-                assert response.read() == (Path("dist") / asset).read_bytes(), asset
+        files = [p for p in Path("dist").rglob("*") if p.is_file()]
+        assert files
+        for path in files:
+            asset = path.relative_to("dist").as_posix()
+            with urlopen(origin + "/" + quote(asset), timeout=5) as response:
+                assert response.read() == path.read_bytes(), asset
+        print("Verified packaged files:", len(files))
         assert request("/quit")["ok"]
         assert process.wait(timeout=20) == 0
     finally:

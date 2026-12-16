@@ -1,4 +1,4 @@
-# Schrittstadt 10.2.0
+# Schrittstadt 10.2.1
 
 Schrittstadt is a German-language pixel-art city builder for treadmill walks. Your walking distance grows a town, earns resources, and unlocks buildings and adventures for you and your hamster. Set the treadmill speed with its own controls.
 

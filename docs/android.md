@@ -1,4 +1,4 @@
-# Schrittstadt 10.2.0 auf PC und Android
+# Schrittstadt 10.2.1 auf PC und Android
 
 **Schon gekoppelt?** Beende deine Runde und den alten PC-Starter. Installiere das Desktop-Paket und die Android-App 1.4 über die vorhandenen Versionen. Deine Kopplung bleibt erhalten. Wähle am PC **Uhrsymbol → Empfang aktivieren** und öffne am Handy **Live mit dem Handy**. Warte, bis offene Runden abgeglichen sind.
 

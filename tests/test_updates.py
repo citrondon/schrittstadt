@@ -95,3 +95,28 @@ class OfflineUpdates(unittest.TestCase):
         self.manager.request("confirm", confirmation=digest)
         (self.manager.root / (digest + ".ssupdate")).write_bytes(b"changed")
         self.assertEqual(self.restart().current, updates.BASE)
+
+    def test_damaged_confirmed_bundle_uses_last_valid_signed_version(self):
+        first = self.install()
+        self.manager.request("confirm", confirmation=first)
+        second = self.install(LATER)
+        self.manager.request("confirm", confirmation=second)
+        (self.manager.root / (second + ".ssupdate")).write_bytes(b"truncated")
+        restored = self.restart()
+        self.assertEqual(restored.current, NEXT)
+        self.assertEqual(restored.active, first)
+        self.assertFalse(restored.pending)
+        (self.manager.root / (first + ".ssupdate")).unlink()
+        self.assertEqual(self.restart().current, updates.BASE)
+
+    def test_interrupted_write_before_activation_keeps_confirmed_version(self):
+        first = self.install()
+        self.manager.request("confirm", confirmation=first)
+        with patch.object(self.manager, "write", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                self.install(LATER)
+        self.assertFalse(self.manager.pending)
+        self.assertEqual(self.manager.current, NEXT)
+        self.assertEqual(self.restart().current, NEXT)
+        self.manager.state.write_bytes(b'{"active":')
+        self.assertEqual(self.restart().current, updates.BASE)

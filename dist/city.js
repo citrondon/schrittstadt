@@ -317,8 +317,9 @@ function daily(c, date) {
 }
 export function tasks(c, date = new Date()) {
   const d = daily(c, date)
+  const today = dateKey(date)
   const past = Object.entries(c.days)
-    .filter(([day, d]) => day < dateKey(date) && d.runs > 0)
+    .filter(([day, d]) => day < today && d.runs > 0)
     .sort()
     .slice(-7)
   const typical = past.length ? past.reduce((n, [, d]) => n + d.meters / d.runs, 0) / past.length : 1000
@@ -481,6 +482,9 @@ export function backupData(data) {
   if (!['Schrittstadt-2', 'Schrittstadt-4'].includes(data?.format) || !Array.isArray(data.rounds))
     throw Error()
   const c = data.city
+  const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+  if (![c?.days, c?.plots, c?.stock].every(record) || (data.active != null && !record(data.active)))
+    throw Error()
   initLooks(c)
   if (c?.version === 4) checkWorld(c)
   if (data.format !== 'Schrittstadt-' + c?.version || !Object.keys(fresh()).every((k) => Object.hasOwn(c, k)))
@@ -488,8 +492,10 @@ export function backupData(data) {
   for (const r of [...data.rounds, ...(data.active ? [data.active] : [])]) {
     if (
       !Number.isFinite(r.date) ||
+      !Number.isFinite(new Date(r.date).getTime()) ||
       !Number.isFinite(r.elapsed) ||
       !Number.isFinite(r.speed) ||
+      r.speed < 0 ||
       r.elapsed < 0 ||
       !Array.isArray(r.changes) ||
       r.changes[0]?.at !== 0
@@ -497,7 +503,8 @@ export function backupData(data) {
       throw Error()
     let last = 0,
       meters = 0,
-      moving = 0
+      moving = 0,
+      steps = 0
     if (r.rival !== undefined && (!Number.isInteger(r.rival) || !rivals[r.rival])) throw Error()
     if (r.target !== undefined && (!Number.isFinite(r.target) || r.target < 1 || r.target > 6)) throw Error()
     for (const point of r.changes) {
@@ -512,6 +519,7 @@ export function backupData(data) {
       if (
         point.meters < meters ||
         point.moving < moving ||
+        (point.steps != null && (!Number.isSafeInteger(point.steps) || point.steps < steps)) ||
         point.moving > point.at + 0.001 ||
         !Number.isFinite(point.cadence ?? 0)
       )
@@ -519,8 +527,12 @@ export function backupData(data) {
       last = point.at
       meters = point.meters
       moving = point.moving
+      steps = point.steps ?? steps
     }
-    if (r.watch && (!Number.isFinite(r.watch.stride) || !Number.isFinite(r.changes.at(-1).steps)))
+    if (
+      r.watch &&
+      (!Number.isFinite(r.watch.stride) || r.watch.stride <= 0 || !Number.isFinite(r.changes.at(-1).steps))
+    )
       throw Error()
     if (r.result && !['win', 'loss', 'tie'].includes(r.result)) throw Error()
   }
@@ -541,7 +553,7 @@ export function backupData(data) {
   if (
     c.miles.length !== worlds.length ||
     c.missions.length !== worlds.length ||
-    !c.miles.every(Number.isFinite) ||
+    !c.miles.every((n) => Number.isFinite(n) && n >= 0) ||
     !c.missions.every((i) => [0, 1, 2].includes(i))
   )
     throw Error()
@@ -609,7 +621,9 @@ export function backupData(data) {
     !Object.values(c.days).every(
       (day) =>
         Array.isArray(day.claimed) &&
-        ['meters', 'steps', 'moving', 'runs', 'upgrades'].every((key) => Number.isFinite(day[key])),
+        ['meters', 'steps', 'moving', 'runs', 'upgrades'].every(
+          (key) => Number.isFinite(day[key]) && day[key] >= 0,
+        ),
     )
   )
     throw Error()

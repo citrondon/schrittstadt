@@ -12,7 +12,7 @@ import zipfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-BASE = "10.2.0"
+BASE = "10.2.1"
 PLATFORM = "windows-x86_64" if sys.platform == "win32" else "linux-x86_64"
 MAGIC = b"Schrittstadt-Update-1\n"
 LIMIT = 16 * 1024**2
@@ -89,13 +89,21 @@ class Updates:
                 state = json.loads(self.state.read_text())
                 if not isinstance(state, dict):
                     return
-                # A crash or restart before the browser reported a successful boot.
-                if state.get("pending"):
-                    self.activate(state.get("previous", ""))
-                else:
-                    self.activate(state.get("active", ""))
             except (OSError, ValueError):
-                self.activate("")
+                return
+            # A pending bundle never finished booting. For a confirmed one,
+            # keep the previous signed version as a second recovery option.
+            candidates = [state.get("previous")]
+            if not state.get("pending"):
+                candidates.insert(0, state.get("active"))
+            for digest in candidates:
+                if not digest:
+                    continue
+                try:
+                    self.activate(digest)
+                    break
+                except (OSError, ValueError):
+                    continue
 
     def activate(self, digest):
         if not digest:

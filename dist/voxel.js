@@ -232,7 +232,8 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
   const chunks = new Map(),
     transparent = new Set()
   const frustum = new T.Frustum()
-  let previousView
+  const lastProjection = new T.Matrix4()
+  let previousView, skyStart
   function groupPlots() {
     for (const [index, list] of [geometry, glow].entries())
       for (const part of list) {
@@ -249,41 +250,50 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     const overview = overhead()
     let changed = previousView !== overview
     previousView = overview
-    if (!overview) {
-      if (!changed) return
-      drawBoxes(0, geometry)
-      drawBoxes(1, glow, lamp)
+    if (!chunks.size) {
+      // Interiors and excursions are small, unpartitioned scenes.
+      if (changed) {
+        drawBoxes(0, geometry)
+        drawBoxes(1, glow, lamp)
+      }
+      return
+    }
+    if (!overview && changed) {
       for (const item of scenery) item.hidden = false
       transparent.clear()
       placard.material.opacity = 1
       if (pool[3]) pool[3].count = 0
-      return
     }
     eye.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse))
+    matrix.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)
+    if (!changed && lastProjection.equals(matrix)) return
+    lastProjection.copy(matrix)
+    frustum.setFromProjectionMatrix(matrix)
     for (const chunk of chunks.values()) {
       const visible = frustum.intersectsBox(chunk.bounds)
       if (visible !== chunk.visible) changed = true
       chunk.visible = visible
     }
-    sight.origin.set(x, 0.12, z)
-    sight.direction.subVectors(eye.position, sight.origin).normalize()
-    const maxDistance = eye.position.distanceToSquared(sight.origin)
-    for (const item of scenery) {
-      const hidden =
-        sight.intersectBox(item.bounds, crossing) !== null &&
-        crossing.distanceToSquared(sight.origin) < maxDistance
-      if (hidden === item.hidden) continue
-      item.hidden = hidden
-      changed = true
-      if (item.home) placard.material.opacity = hidden ? 0 : 1
-      item.ranges.forEach(([start, end], index) => {
-        const list = index ? glow : geometry
-        for (let i = start; i < end; i++) {
-          if (hidden) transparent.add(list[i])
-          else transparent.delete(list[i])
-        }
-      })
+    if (overview) {
+      sight.origin.set(x, 0.12, z)
+      sight.direction.subVectors(eye.position, sight.origin).normalize()
+      const maxDistance = eye.position.distanceToSquared(sight.origin)
+      for (const item of scenery) {
+        const hidden =
+          sight.intersectBox(item.bounds, crossing) !== null &&
+          crossing.distanceToSquared(sight.origin) < maxDistance
+        if (hidden === item.hidden) continue
+        item.hidden = hidden
+        changed = true
+        if (item.home) placard.material.opacity = hidden ? 0 : 1
+        item.ranges.forEach(([start, end], index) => {
+          const list = index ? glow : geometry
+          for (let i = start; i < end; i++) {
+            if (hidden) transparent.add(list[i])
+            else transparent.delete(list[i])
+          }
+        })
+      }
     }
     if (!changed) return
     const visible = [[], []]
@@ -293,6 +303,11 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
           for (const part of list) if (!transparent.has(part)) visible[index].push(part)
         })
       }
+    if (!overview) {
+      // Clouds and celestial bodies were added after the ground batches.
+      visible[0].push(...geometry.slice(skyStart[0]))
+      visible[1].push(...glow.slice(skyStart[1]))
+    }
     drawBoxes(0, visible[0])
     drawBoxes(1, visible[1], lamp)
     if (transparent.size || pool[3]) drawBoxes(3, [...transparent], faded)
@@ -719,6 +734,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       }
       // Sky details belong behind the horizon, never between the overhead camera and ground.
       groupPlots()
+      skyStart = [geometry.length, glow.length]
       for (let j = 0; j < 90; j++)
         if (night)
           lit(

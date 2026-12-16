@@ -1,3 +1,12 @@
+# Schrittstadt 10.2.1
+
+- In der Ego-Ansicht zeichnet das Spiel nur noch die Stadtbereiche im Blickfeld. Wenn die Kamera stillsteht, entfällt die erneute Sichtprüfung.
+- Im ersten Rundgang führt „Handy oder Uhr“ zur Geräteauswahl. Der Zurück-Pfeil bringt dich zum selben Schritt der Einführung.
+- Der Import erkennt weitere beschädigte Sicherungen, etwa rückläufige Schrittzahlen und ungültige Tagesdaten. Die Berechnung der Tagesaufgaben braucht bei langen Spielverläufen weniger Datumsabfragen.
+- Wenn ein bereits installiertes Update beschädigt ist, prüft der neue Starter die vorherige signierte Version und verwendet andernfalls die mitgelieferte Ausgabe.
+
+Installiere das vollständige Desktop-Paket für die verbesserte Wiederherstellung im Starter. Das signierte Offline-Update enthält nur die Änderungen am Spiel. Android 1.4 und die Wear-OS-App bleiben kompatibel.
+
 # Schrittstadt 10.2.0
 
 - Die 3D-Kamera folgt dir schräg von oben, auch bei Besuchen. Mit **3** öffnest du die 3D-Ansicht und mit **V** wechselst du zwischen Übersicht und Ego-Perspektive.
