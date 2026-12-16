@@ -1,4 +1,4 @@
-# Schrittstadt 10.0.1 · Schritte mit Handy oder Uhr
+# Schrittstadt 10.1.0 · Schritte mit Handy oder Uhr
 
 Schrittstadt läuft auf deinem eigenen Rechner. Du kannst direkt mit dem Laufband losgehen, eine Stadt bauen und mit Freunden online oder über Stadtdateien spielen. Der PC steuert das Laufband nicht. Stelle das Tempo mit deiner Fernbedienung ein.
 
@@ -66,11 +66,7 @@ Der Bahnhof speichert eine Partnerstadt. Du besuchst eine Momentaufnahme im Stad
 
 ## Live mit dem Android-Handy
 
-1. Installiere [Schrittstadt Import](../phone/Schrittstadt-Import.apk) auf einem Handy ab Android 14. Verbinde Handy und PC mit demselben Heimnetz. Der PC kann per LAN angeschlossen sein.
-2. Öffne **Live mit dem Handy**. Am PC wählst du im gewünschten Profil **Uhrsymbol → Handy koppeln**. Trage die WLAN-Adresse aus der Handy-App ein und wähle **Code anzeigen**. Gib den Code innerhalb von drei Minuten am Handy ein und tippe auf **Mit PC verbinden**. Pro Profil ist ein Handy gekoppelt. Bei einer geänderten PC-Adresse wiederholst du die Kopplung.
-3. Bei gesperrtem Empfang kannst du über **Firewall-Freigabe prüfen** gezielt TCP 8732 für diese Handy-Adresse zulassen. Bei späteren Runden genügt **Uhrsymbol → Empfang aktivieren**.
-4. Tippe auf dem Handy auf **Starten**, erlaube körperliche Aktivität und stecke es in die Hosentasche. Du kannst den Bildschirm sperren. **Pause**, **Weiter** und **Runde beenden** steuerst du am Handy. Die Strecke ergibt sich aus den erkannten Schritten und der am PC eingestellten Schrittlänge.
-5. Bei einem WLAN-Ausfall behält das Handy die Runde lokal. Öffne bei aktivem Empfang wieder **Live mit dem Handy** und warte auf die Bestätigung. Bei Bedarf tippe auf **Gespeicherte Runden abgleichen**.
+[Handy per QR-Code koppeln, 20 Schritte testen und Verbindungsprobleme lösen](android.md)
 
 ## Pixel Watch 2 einrichten
 
@@ -105,7 +101,7 @@ Für den zusätzlichen Oberflächentest starte den lokalen Testserver mit eigene
 
 Die JavaScript-Tests verwenden Node 24. Für Windows wird zusätzlich NSIS mit makensis im Suchpfad benötigt, für Linux squashfs-tools. Der Linux-Build prüft die SHA-256-Prüfsumme der AppImage-Laufzeit. Pakete liegen anschließend im Ordner `release`. Der mitgelieferte Workflow kann ausschließlich manuell ausgelöst werden.
 
-Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.0.2` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
+Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.1.1` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
 
 ### Online-Dienst im Testbetrieb
 

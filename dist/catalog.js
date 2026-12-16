@@ -13,9 +13,9 @@ export const groups = [
       ],
       [
         'watch',
-        'Pixel Watch',
-        'Handy oder Uhr verbinden',
-        'puls herzfrequenz smartwatch schritte uhr adb verbinden android handy smartphone live health connect',
+        'Handy oder Uhr',
+        'Kopplung und Empfang',
+        'pixel qr diagnose puls herzfrequenz smartwatch schritte uhr adb verbinden android handy smartphone live health connect',
       ],
       ['stats', 'Statistik', 'Rekorde und Gesamtstrecke', 'auswertung diagramm zeiten'],
       ['Chronik', 'Trainingschronik', 'Alle gespeicherten Runden', 'puls schritte verlauf tagebuch'],

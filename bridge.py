@@ -144,7 +144,7 @@ class Receiver(BaseHTTPRequestHandler):
         bridge = self.server.bridge
         if self.path == "/phone":
             proof = self.headers.get("X-Proof", "")
-            reply = bridge.pair_phone(proof)
+            reply = bridge.pair_phone(proof, self.headers.get("X-Sensor"))
             self.send_response(204 if reply else 403)
             if reply:
                 self.send_header("X-Proof", reply)
@@ -213,6 +213,7 @@ class Bridge:
         self.phone_auth = None
         self.pair_key = None
         self.pair_until = 0
+        self.sensor = None
 
     def authorized(self, value):
         return hmac.compare_digest(value, self.auth) or (
@@ -222,21 +223,25 @@ class Bridge:
     def phone_code(self, profile, phone):
         # Routing to the handset selects the right LAN even with VPN or USB tethering.
         try:
-            ip = ipaddress.IPv4Address(phone)
+            ip = ipaddress.IPv4Address("192.0.2.1" if phone == "auto" else phone)
         except ipaddress.AddressValueError:
             raise ValueError("Bitte eine gültige WLAN-Adresse eingeben.") from None
-        if not any(ip in ipaddress.ip_network(net) for net in
+        if phone != "auto" and not any(ip in ipaddress.ip_network(net) for net in
                    ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
             raise ValueError("Bitte die WLAN-Adresse aus der Handy-App eingeben.")
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
             route.connect((str(ip), PORT))
             address = route.getsockname()[0]
+        if phone == "auto" and not any(ipaddress.ip_address(address) in ipaddress.ip_network(net)
+                for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            raise ValueError("Kein Heimnetz erkannt. Gib die WLAN-Adresse aus der Handy-App ein.")
         if self.server and self.server.server_address[0] != address:
             raise ValueError("Empfang beenden und mit der Handy-Adresse erneut starten.")
         if not self.server:
             provision(address, profile)
             self.start(profile)
         with self.lock:
+            self.sensor = None
             self.pair_key = secrets.token_bytes(8)
             self.pair_until = time.monotonic() + 180
             data = socket.inet_aton(address) + self.pair_key
@@ -246,7 +251,7 @@ class Bridge:
                 "host": address,
             }
 
-    def pair_phone(self, proof):
+    def pair_phone(self, proof, sensor=None):
         # Both endpoints bind their proof to the exact TLS certificate. The
         # shared code and the resulting bearer token never cross this endpoint.
         with self.lock:
@@ -264,6 +269,7 @@ class Bridge:
             temporary.write_text(token)
             temporary.replace(self.phone_path)
             self.phone_auth = ("Bearer " + token).encode()
+            self.sensor = sensor if sensor in ("step", "motion", "none") else None
             reply = derive("server")
             self.pair_key = None
             return reply
@@ -376,6 +382,7 @@ class Bridge:
                 "active": bool(self.server),
                 "pairing": self.pair_key is not None and time.monotonic() < self.pair_until,
                 "paired": self.pair_key is None and self.phone_auth is not None,
+                "sensor": self.sensor,
                 "sample": self.latest,
                 "archive": archive,
                 "camera": self.camera,

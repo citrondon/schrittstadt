@@ -1,3 +1,4 @@
+import { phoneGuide } from './phoneSetup.js'
 import { navigation } from './navigation.js'
 import { online } from './online.js'
 import { townStudio } from './townStudio.js'
@@ -754,6 +755,20 @@ const nav = navigation(ui, profile, {
   demo: secondary,
   quit: quitGame,
 })
+const guide = phoneGuide({show,profile,connect:connectWatch,stop:secondary,close,receiver,watch:showWatch})
+dialog.addEventListener('close', () => {
+  if (!dialog.open && get('phoneCode') && listening && !run) reset()
+})
+function chooseDevice() {
+  show('Wie möchtest du starten?',
+    '<p>Du kannst später jederzeit über das Uhrsymbol wechseln. Das Tempo am Laufband stellst du selbst ein.</p>',
+    [
+      ['Mit Android-Handy', guide.download, 'primary'],
+      ['Mit Smartwatch', () => watchWizard(ui, profile, chooseDevice)],
+      ['Manuell spielen', () => tour.init(true)],
+      ['Überspringen', close],
+    ])
+}
 async function exclusive(work, fail) {
   if (busy() || demo) return
   ready = false
@@ -803,6 +818,7 @@ function showHelp() {
   )
 }
 function reset() {
+  guide.clear()
   if (watchMode()) {
     if (run?.archiveComplete) {
       listening = stale = false
@@ -1135,7 +1151,8 @@ async function init() {
       if (!run) notify(city.name + ' hat Neuigkeiten · Zeitung mit Z öffnen', 5500)
     }
     accountAbsence()
-    tour.init(!loaded && !history.length && !active)
+    if (!loaded && !history.length && !active) chooseDevice()
+    else tour.init(false)
     if (run?.watch) connectWatch()
     lastUpdate = performance.now()
     setButtons()
@@ -1210,18 +1227,22 @@ function showHealth() {
 function showWatch() {
   if (run && !run.watch) {
     show(
-      'Pixel Watch',
+      'Handy oder Uhr',
       '<p>Beende zuerst die aktuelle Runde. Danach kannst du ein Training auf dem Handy oder der Uhr starten.</p>',
       [['Zurück', nav.previous]],
     )
     return
   }
   if (watchMode()) {
+    if (guide.active()) {
+      guide.resume()
+      return
+    }
     const explanation = run
       ? 'Das Gerät überträgt deine Schritte. Bei Funkstille wartet das Spiel auf neue Daten.'
       : 'Tippe am Handy oder auf der Uhr auf „Starten“.'
     show(
-      'Pixel Watch',
+      'Handy oder Uhr',
       '<p>' + explanation + '</p>' + row('Schrittlänge', (run?.watch.stride ?? stride) + ' cm'),
       [
         [run ? 'Runde beenden' : 'Empfang beenden', secondary],
@@ -1238,7 +1259,7 @@ function showWatch() {
       ' Schritte<input id="actual" type="number" placeholder="Meter" min="1"></label><p>Trage zum Kalibrieren die Meter vom Laufband ein.</p>'
     : ''
   show(
-    'Pixel Watch',
+    'Handy oder Uhr',
     '<p>Handy oder Uhr mit dem Netzwerk des PCs verbinden. Nach der Kopplung den Empfang aktivieren und am Gerät „Starten“ antippen.</p>' +
       '<label class="row">Schrittlänge in cm<input id="stride" type="number" min="20" max="160" step="0.1" value="' +
       stride +
@@ -1248,27 +1269,11 @@ function showWatch() {
       '<p>Tempo und Strecke werden geschätzt. Schritte und verfügbarer Puls werden in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
     [
       ['Empfang aktivieren', () => connectWatch(), 'primary'],
-      ['Handy koppeln', () => {
-        get('phoneSetup').hidden = false
-        get('phoneAddress').focus()
-      }],
+      ['Handy koppeln', () => nav.enter('phone', guide.download)],
       ['Health Connect', () => nav.enter('health', showHealth)],
       ['Uhr einrichten & prüfen', () => nav.enter('wizard', () => watchWizard(ui, profile, nav.previous))],
     ],
   )
-  get('watchInfo').insertAdjacentHTML('beforebegin',
-    '<section id="phoneSetup" hidden><h3>Android-Handy koppeln</h3>' +
-    '<p>Öffne „Schrittstadt Import“ → „Live mit dem Handy“. Eine neue Kopplung ersetzt das bisherige Handy dieses Profils.</p>' +
-    '<label class="row">WLAN-Adresse des Handys<input id="phoneAddress" placeholder="192.168.1.23" maxlength="15" required></label>' +
-    '<button class="action primary" id="phonePair">Code anzeigen</button></section>')
-  get('phonePair').onclick = () => {
-    const address = get('phoneAddress').value.trim()
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) {
-      text('watchInfo', 'Gib die WLAN-Adresse aus der Handy-App ein.')
-      return
-    }
-    connectWatch(address)
-  }
   nav.guard(() =>
     ['weight', 'actual', 'stride'].some((id) => get(id) && get(id).value !== get(id).defaultValue),
   )
@@ -1299,25 +1304,7 @@ async function connectWatch(phone = '') {
       : await receiver('start')
     listening = true
     if (dialog.open) close()
-    if (phone) {
-      show('Handy koppeln',
-        '<p>Gib diesen Code innerhalb von drei Minuten in „Live mit dem Handy“ ein.</p>' +
-        '<h3 id="phoneCode"></h3><p id="pairInfo" role="status">Warte auf dein Handy …</p>',
-        [
-          ['Firewall-Freigabe prüfen', async () => {
-            const status = get('pairInfo')
-            if (!confirm('TCP-Port 8732 für ' + phone + ' an ' + setup.host + ' freigeben?')) return
-            try {
-              await local('/setup/phone-firewall', profile, { phone, host: setup.host })
-              status.textContent = 'Freigabe eingerichtet. Verbinde das Handy erneut.'
-            } catch (error) {
-              status.textContent = error.message
-            }
-          }],
-          ['Empfang beenden', secondary],
-        ])
-      text('phoneCode', setup.code)
-    }
+    if (phone) guide.pair(setup, phone)
     pollWatch()
   } catch (error) {
     if (dialog.open && get('watchInfo')) text('watchInfo', error.message)
@@ -1329,6 +1316,7 @@ async function connectWatch(phone = '') {
 }
 function disconnect() {
   clearTimeout(watchTimer)
+  guide.clear()
   listening = stale = false
   receiver('stop').catch(() => notify('Empfang endet nach 90 Sekunden.'))
 }
@@ -1427,15 +1415,7 @@ async function pollWatch() {
     if (!listening || deciding) return
     if (!state.active) state = await receiver('start')
     if (!listening) return
-    if (dialog.open && get('phoneCode') && !state.pairing) {
-      if (state.paired) {
-        close()
-        notify('Handy verbunden · Jetzt am Handy starten', 6000)
-      } else {
-        text('phoneCode', 'Code abgelaufen')
-        text('pairInfo', 'Beende den Empfang und erstelle einen neuen Code.')
-      }
-    }
+    guide.update(state)
     if (state.archive && !finishing) {
       const file = state.archive
       if (city.watchSync.done.includes(file.id)) {
@@ -1481,6 +1461,7 @@ async function pollWatch() {
       }
     } else if (run) stale = true
   } catch {
+    guide.update(null)
     stale = true
   } finally {
     if (listening) {

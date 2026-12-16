@@ -13,3 +13,5 @@ The Python setup installs the separately distributed `cryptography` dependency u
 The game draws its in-game icons and pixel art in code and generates its audio with Web Audio. The desktop icons use the house design from [the Wear OS vector drawable](wear/res/drawable/icon.xml).
 
 These notices document the bundled third-party licenses. The [MIT License for Schrittstadt](LICENSE) applies to the project code. The bundled components retain the licenses listed above.
+
+The browser generates QR codes locally with [qrcode-generator 2.0.4](dist/vendor/qrcode.js), copyright 2009 Kazuhiko Arase, under the [MIT license](dist/vendor/QRCODE-LICENSE.txt). The Android app bundles ZXing Core 3.5.3, copyright ZXing authors, under the [Apache License 2.0](phone/ZXING-LICENSE.txt). The scanner processes frames on the device.

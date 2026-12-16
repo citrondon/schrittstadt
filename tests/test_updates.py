@@ -38,10 +38,10 @@ class OfflineUpdates(unittest.TestCase):
     def restart(self):
         return updates.Updates(self.root, self.pub)
 
-    def package(self, ver="10.0.2", platform=updates.PLATFORM):
+    def package(self, ver="10.1.1", platform=updates.PLATFORM):
         return signer.bundle(self.src, ver, platform, self.key)
 
-    def install(self, ver="10.0.2"):
+    def install(self, ver="10.1.1"):
         data = self.package(ver)
         digest = self.manager.request("check", data)["digest"]
         self.manager.request("apply", data, digest)
@@ -76,14 +76,14 @@ class OfflineUpdates(unittest.TestCase):
         self.manager.request("confirm", confirmation=digest)
         self.manager.rollback(digest)
         self.manager = self.restart()
-        self.assertEqual(self.manager.current, "10.0.2")
-        self.install("10.1.0")
-        self.assertEqual(self.restart().current, "10.0.2")
+        self.assertEqual(self.manager.current, "10.1.1")
+        self.install("10.2.0")
+        self.assertEqual(self.restart().current, "10.1.1")
         args, kw = self.timer.call_args
         args[1](*kw["args"])
-        self.assertEqual(self.manager.current, "10.0.2")
+        self.assertEqual(self.manager.current, "10.1.1")
         self.assertEqual(self.manager.pending, "")
-        self.assertEqual(self.restart().current, "10.0.2")
+        self.assertEqual(self.restart().current, "10.1.1")
 
     def test_tampering_on_disk_falls_back_to_bundled_game(self):
         digest = self.install()

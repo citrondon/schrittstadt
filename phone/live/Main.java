@@ -39,6 +39,11 @@ public class Main extends Activity {
         stop = findViewById(R.id.stop);
         upload = findViewById(R.id.upload);
         if (!Walk.active) Journal.recover(this);
+        findViewById(R.id.scan).setOnClickListener(v -> {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                scan();
+            else requestPermissions(new String[]{Manifest.permission.CAMERA}, 3);
+        });
         pair.setOnClickListener(v -> connect(false));
         upload.setOnClickListener(v -> connect(true));
         start.setOnClickListener(v -> {
@@ -48,6 +53,26 @@ public class Main extends Activity {
         });
         pause.setOnClickListener(v -> command("pause"));
         stop.setOnClickListener(v -> command("end"));
+    }
+
+    private void scan() {
+        startActivityForResult(new Intent(this, Scan.class), 4);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != 4) return;
+        if (result == RESULT_OK && data != null) {
+            code.setText(data.getStringExtra("code"));
+            connect(false);
+        } else notice = "Scan beendet. Du kannst den Code auch eintippen.";
+    }
+
+    private String sensorType() {
+        android.hardware.SensorManager sensors = getSystemService(android.hardware.SensorManager.class);
+        if (sensors.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_DETECTOR) != null ||
+            sensors.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER) != null) return "step";
+        return sensors.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null ? "motion" : "none";
     }
 
     private void begin() {
@@ -63,6 +88,11 @@ public class Main extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
+        if (request == 3) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) scan();
+            else notice = "Ohne Kamera bitte den Kopplungscode eintippen.";
+            return;
+        }
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) begin();
         else notice = "Bitte körperliche Aktivität in den App-Berechtigungen erlauben.";
     }
@@ -109,8 +139,8 @@ public class Main extends Activity {
                     result = done ? "Alle Runden gesichert." : "Warte auf Bestätigung vom PC …";
                     if (!done) nextSync = SystemClock.elapsedRealtime() + 2000;
                 } else {
-                    Pairing.pair(network, input, prefs, Journal.pending(this).length > 0);
-                    result = "Verbunden. Du kannst jetzt starten.";
+                    Pairing.pair(network, input, prefs, Journal.pending(this).length > 0, sensorType());
+                    result = "Verbunden. Tippe auf Starten und gehe 20 Schritte mit dem Handy in der Hosentasche.";
                 }
             } catch (IllegalStateException pending) {
                 result = "Zuerst offene Runden mit dem bisherigen PC abgleichen.";
@@ -152,6 +182,7 @@ public class Main extends Activity {
         upload.setText("Gespeicherte Runden abgleichen (" + pending + ")");
         upload.setEnabled(!busy && paired);
         findViewById(R.id.setup).setVisibility(active ? View.GONE : View.VISIBLE);
+        findViewById(R.id.scan).setEnabled(!busy && !Walk.ending);
         pair.setEnabled(!busy);
         code.setEnabled(!busy);
     }

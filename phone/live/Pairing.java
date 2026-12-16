@@ -49,7 +49,7 @@ final class Pairing {
 
     // The setup socket only exchanges proofs. Authenticate the peer with the
     // displayed code before storing its certificate for all training traffic.
-    static void pair(Network wifi, String input, SharedPreferences prefs, boolean pending)
+    static void pair(Network wifi, String input, SharedPreferences prefs, boolean pending, String sensor)
             throws IOException, GeneralSecurityException {
         byte[] bytes = decode(input);
         InetAddress address = InetAddress.getByAddress(Arrays.copyOf(bytes, 4));
@@ -76,7 +76,7 @@ final class Pairing {
                 String pin = hex(MessageDigest.getInstance("SHA-256").digest(cert));
                 if (pending && !pin.equals(prefs.getString("pin", "")))
                     throw new IllegalStateException("Zuerst offene Runden mit dem bisherigen PC abgleichen.");
-                String request = "POST /phone HTTP/1.0\r\nHost: " + host + "\r\nContent-Length: 0\r\nX-Proof: "
+                String request = "POST /phone HTTP/1.0\r\nHost: " + host + "\r\nContent-Length: 0\r\nX-Sensor: " + sensor + "\r\nX-Proof: "
                     + derive(key, "phone", pin) + "\r\n\r\n";
                 secure.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
                 BufferedReader lines = new BufferedReader(new InputStreamReader(secure.getInputStream(), StandardCharsets.US_ASCII));

@@ -17,7 +17,9 @@
             android:text="Steck das Handy in die Hosentasche. Die App sendet Schritte und Zeit über WLAN an deinen PC, auch bei gesperrtem Bildschirm. Bei Funkstille speichert sie die Runde bis zum Abgleich."/>
         <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <TextView style="@style/Body" android:text="PC koppeln" android:textSize="20sp" android:textStyle="bold"/>
-            <TextView style="@style/Body" android:text="Öffne am PC das Uhrsymbol und wähle „Handy koppeln“. Gib dort die WLAN-Adresse ein."/>
+            <TextView style="@style/Body" android:text="Wähle am PC „Handy koppeln“. Scanne nur den QR-Code auf deinem eigenen PC."/>
+            <Button style="@style/Action" android:id="@+id/scan" android:text="QR-Code scannen"/>
+            <TextView style="@style/Body" android:text="Alternativ den Code vom PC eingeben. Bei Netzwerkproblemen zeigt der PC weitere Schritte."/>
             <TextView style="@style/Body" android:id="@+id/address" android:textStyle="bold" android:textIsSelectable="true"/>
             <EditText android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:id="@+id/code" android:hint="Kopplungscode vom PC" android:inputType="textCapCharacters|textNoSuggestions"

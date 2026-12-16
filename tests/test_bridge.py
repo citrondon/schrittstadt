@@ -66,7 +66,8 @@ class PhoneTests(unittest.TestCase):
                 def derive(role):
                     return hmac.digest(raw[4:], (role + current.pin).encode(), "sha256").hex()
                 self.assertIsNone(current.pair_phone("wrong"))
-                self.assertEqual(current.pair_phone(derive("phone")), derive("server"))
+                self.assertEqual(current.pair_phone(derive("phone"), "step"), derive("server"))
+                self.assertEqual(current.poll()["sensor"], "step")
                 self.assertIsNone(current.pair_phone(derive("phone")))
                 auth = ("Bearer " + derive("token")).encode()
                 self.assertTrue(current.authorized(auth))
@@ -80,3 +81,18 @@ class PhoneTests(unittest.TestCase):
                 self.assertTrue(reopened.authorized(auth))
             finally:
                 reopened.stop()
+
+    def test_auto_pair_uses_private_route_and_expires(self):
+        import bridge
+        from unittest.mock import patch
+
+        b = Bridge()
+        with patch("bridge.socket.socket.connect"), patch("bridge.socket.socket.getsockname", return_value=("203.0.113.1", 0)):
+            with self.assertRaises(ValueError):
+                b.phone_code("default", "auto")
+        with patch("bridge.socket.socket.connect"), patch("bridge.socket.socket.getsockname", return_value=("192.168.1.7", 0)), patch("bridge.provision"), patch.object(b, "start"):
+            self.assertEqual(b.phone_code("default", "auto")["host"], "192.168.1.7")
+        self.assertTrue(b.poll()["pairing"])
+        b.pair_until = 0
+        self.assertFalse(b.poll()["pairing"])
+        self.assertIsNone(b.pair_phone("expired"))

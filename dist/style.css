@@ -646,3 +646,18 @@ dialog .action {
     min-width: 7em;
   }
 }
+
+.setupQR {
+  display: block;
+  width: min(212px, 100%);
+  margin: 0 auto 1rem;
+  background: white;
+  fill: #10152c;
+}
+#dialog .setupStage, #phoneCode, #dialog #trialHint { color: #8fefe2; font-weight: bold; }
+#phoneCode { overflow-wrap: anywhere; font: bold 1.1rem monospace; }
+#linkChecks .row { padding: .35rem 0; font-size: .92rem; }
+#stepBar, #pairInfo textarea { width: 100%; accent-color: #57dfbb; }
+#pairInfo textarea { min-height: 9rem; }
+#dialog summary { cursor: pointer; color: var(--yellow); padding: .55rem 0; }
+#dialog a[href$=".apk"] { color: #8fefe2; }
