@@ -12,6 +12,7 @@ export function visitorWorld(card) {
   validateCard(card)
   const c = upgradeWorld(fresh())
   // No references to the home save or a friend's active game.
+  c.townLabel = card.town
   c.land = card.land
   c.region = card.region
   c.people = card.people
@@ -46,6 +47,7 @@ export function visit(ui, card) {
     source = ui.city()
   if (!source.tradeRoute) {
     source.tradeRoute = { meters: 0, deliveries: 0 }
+    if (!source.awards.includes('Städtefreund')) source.awards.push('Städtefreund')
     ui.save()
   }
   const el = (id) => document.getElementById(id)

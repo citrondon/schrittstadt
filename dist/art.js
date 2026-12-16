@@ -1,3 +1,4 @@
+import { paints, crest } from './heraldry.js'
 import { swatches } from './looks.js'
 import { box, oval, line, ctx, glow, gradient, random, use, pine } from './scenery.js'
 import { worlds, items, tier } from './city.js'
@@ -122,7 +123,7 @@ export function hamster(x, y, t, state) {
   }
 }
 
-export function paintTile(context, plot, x, y, t = 0) {
+export function paintTile(context, plot, x, y, t = 0, design) {
   const prior = ctx
   use(context)
   ctx.save()
@@ -141,7 +142,15 @@ export function paintTile(context, plot, x, y, t = 0) {
     '#8b70ce',
     '#d59239',
   ][category]
-  if (name === 'Baum' || name === 'Park') pine(0, 0, 20, 7)
+  if (name === 'Zuhause' && design) {
+    box(-10, -13, 20, 13, ink)
+    box(-9, -12, 18, 11, paints.Fassade[design.Fassade])
+    for (let j = 0; j < 7; j++) box(-12 + j, -13 - j, 24 - j * 2, 1, paints.Dach[design.Dach])
+    box(2, -8, 5, 8, paints.Tür[design.Tür])
+    box(-8, -8, 6, 5, '#ffdb71')
+    for (let x = -10; x < 0; x += 3) box(x, -2, 2, 2, paints.Garten[design.Garten])
+    crest(ctx, design, 5, -17, 0.64)
+  } else if (name === 'Baum' || name === 'Park') pine(0, 0, 20, 7)
   else if (name === 'See' || name === 'Brücke') {
     oval(0, -6, 11, 6, '#4084ae')
     box(-6, -8, 8, 1, '#8bdaf3')

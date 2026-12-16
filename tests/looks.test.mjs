@@ -44,3 +44,18 @@ test('All selections stay in the catalogue and random looks obey unlocks', () =>
   assert.equal(locked(c, 'Rucksack', 4), '')
   assert.equal(locked(c, 'Laufrad', 5), '')
 })
+import { baseDesign, checkDesign, designLock } from '../dist/heraldry.js'
+test('Heraldry is bounded and the friendship flag survives a change of partner', () => {
+  const c = upgradeWorld(fresh())
+  assert.deepEqual(c.design, baseDesign())
+  assert.ok(designLock(c, 'Symbol', 11))
+  c.meters = 500
+  assert.equal(designLock(c, 'Symbol', 11), '')
+  assert.ok(designLock(c, 'Fahne', 1))
+  c.tradeRoute = { meters: 0, deliveries: 0 }
+  award(c, [])
+  delete c.tradeRoute
+  assert.equal(designLock(c, 'Fahne', 1), '')
+  for (const v of [{ Symbol: 12 }, { Tür: -1 }, { Dach: 'green' }, { Form: 1.2 }, { picture: 'x' }])
+    assert.throws(() => checkDesign({ ...c.design, ...v }))
+})

@@ -1,3 +1,4 @@
+import { signboard, flag } from './heraldry.js'
 import { swatches } from './looks.js'
 import {
   ctx,
@@ -429,7 +430,8 @@ export function createScene(canvas, marker) {
         )
       }
       ctx.globalAlpha = 1
-      cottage(home, y, light)
+      cottage(home, y, light, 0, city.design)
+      if (city.design) flag(ctx, city.design, home + 39, y - 31, t)
       if (season === 4) box(home - 28, y - 65, 44, 3, '#e1e9fa')
       if (season === 2) box(home - 34, y - 5, 22, 1, '#ffee64')
     }
@@ -462,6 +464,8 @@ export function createScene(canvas, marker) {
       )
       ctx.restore()
     }
+    if (!region && city.design && city.townLabel && !city.founding?.active)
+      signboard(ctx, city.design, city.townLabel, city.people, pos(w * 0.22 + 112), y)
     activity(w, ground, horizon, t, state, phase)
     lamp(pole, y + 2, streetLight)
     const seat = pos(w * 0.81)

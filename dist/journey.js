@@ -1,3 +1,4 @@
+import { baseDesign, checkDesign } from './heraldry.js'
 import { initLooks, checkLooks } from './looks.js'
 import { validateCard } from './exchange.js'
 import { initFrontier, progressFrontier, checkFrontier } from './frontier.js'
@@ -181,6 +182,8 @@ export function festival(date = new Date()) {
 }
 export function upgradeWorld(c, rounds = []) {
   initLooks(c)
+  if (c.design === undefined) c.design = baseDesign()
+  checkDesign(c.design)
   if (c.version === 4) {
     if (c.post === undefined) {
       c.post = newPost()
@@ -506,6 +509,7 @@ export function bonus(c, output) {
 }
 export function checkWorld(c) {
   checkLooks(c)
+  if (c.design !== undefined) checkDesign(c.design)
   if (c.partner !== undefined) validateCard(c.partner)
   if (c.tradeRoute !== undefined) {
     const r = c.tradeRoute

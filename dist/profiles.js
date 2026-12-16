@@ -87,6 +87,8 @@ export function profilePanel(api, registry) {
       if (newProfile) return api.switchTo(registry.add(player, town))
       Object.assign(me, { player, town })
       c.name = pet
+      c.townLabel = town
+      c.revision++
       registry.persist()
       api.save()
       then()
@@ -108,6 +110,7 @@ export function profilePanel(api, registry) {
           : '<p>Jedes Profil hat eine eigene Stadt, Chronik und Uhr. Profile sind lokal auf diesem Browser gespeichert.</p>'),
       [
         ['Ankleideraum', () => api.studio(home), 'primary'],
+        ['Stadt gestalten', () => api.townStudio(home)],
         ['Profil bearbeiten', () => edit()],
         ...(!busy
           ? [

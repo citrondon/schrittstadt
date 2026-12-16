@@ -1,3 +1,4 @@
+import { townStudio } from './townStudio.js'
 import { studio } from './studio.js'
 import { updatePanel, confirmUpdate } from './updates.js'
 import { visit, routeDetails } from './visits.js'
@@ -224,6 +225,7 @@ const openBook = createBook({
   event: triggerEvent,
   scene: () => scene,
   time,
+  townStudio: (back) => townStudio(ui, back),
   studio: (back) => studio(ui, back),
   watch: showWatch,
   demoStart: secondary,
@@ -657,6 +659,7 @@ const busy = () => !ready || !!run || listening || connecting || finishing
 const ui = {
   demo: () => demo,
   close,
+  townStudio: (back) => townStudio(ui, back),
   studio: (back) => studio(ui, back),
   watch: showWatch,
   book: openBook,
@@ -1051,6 +1054,7 @@ async function init() {
     const previous = loaded ?? migrate(rounds, active)
     city = upgradeWorld(structuredClone(previous), rounds)
     checkWorld(city)
+    city.townLabel = profile.town
     climateAt = 0
     if (
       previous.version !== 4 ||

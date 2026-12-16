@@ -1,3 +1,4 @@
+import { signboard } from './heraldry.js'
 import { paintTile, hamster } from './art.js'
 import { use, ctx } from './scenery.js'
 import { shades, colors, xp, xy, size, expedition, festival, rooms } from './journey.js'
@@ -235,7 +236,7 @@ export function mapDraw(g, c, t, scale, mid, selected = -1, grid = false) {
         g.save()
         g.translate(px, py)
         g.scale(scale / 24, scale / 24)
-        paintTile(g, c.plots[id], 12, 23, t)
+        paintTile(g, c.plots[id], 12, 23, t, c.design)
         g.restore()
       }
       if (id === selected) {
@@ -296,6 +297,8 @@ export function mapDraw(g, c, t, scale, mid, selected = -1, grid = false) {
       g.restore()
     }
   }
+  if (!grid && w >= 420 && c.design && c.townLabel && !c.founding?.active)
+    signboard(g, c.design, c.townLabel, c.people, 59, 45)
   return (x, y) => Math.floor((x - dx) / scale) + Math.floor((y - dy) / scale) * 64
 }
 export function bossArt(g, x, y, i, t, phase, variant) {

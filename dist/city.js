@@ -354,6 +354,7 @@ export function upgrade(c, plot) {
 }
 export function achievements(c, rounds) {
   return [
+    ['Städtefreund', !!c.tradeRoute, 'Erster Stadtbesuch · Freundschaftsfahne'],
     ['Bahnhofsduell', rounds.some((r) => r.partner && r.result), 'Erstes Freundesduell · Renntrikot'],
     ['Die ersten Schritte', c.meters >= 100, '100 m · Minzjacke'],
     ['Kaffeeläufer', c.meters >= 1000, '1 km · Sonnenbrille'],

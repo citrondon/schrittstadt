@@ -34,7 +34,7 @@ dialog.studio {
   border-radius: 6px;
   color: #ece9ff;
   font:
-    600 0.87rem/1.1 'Space Grotesk',
+    600 0.87rem/1.1 Space,
     sans-serif;
   min-height: 37px;
   padding: 7px;
@@ -178,4 +178,27 @@ dialog.studio {
     padding: 9px 0;
     z-index: 2;
   }
+}
+.crest86 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.crest86 canvas {
+  width: 62px;
+  flex-shrink: 0;
+}
+.crest86 strong {
+  display: block;
+  color: var(--yellow);
+  font: 400 1.8rem Jersey;
+}
+.crest86 small {
+  color: #c6cdf0;
+}
+.colors86 canvas {
+  width: 26px;
+  image-rendering: pixelated;
 }

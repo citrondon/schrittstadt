@@ -166,5 +166,5 @@ export function station(ui, profile) {
       '<input id="file8" hidden type="file" accept=".schrittstadt"><p id="error8" role="status"></p>',
     actions,
   )
-  stationArt(el('rail8'), p, c.tradeRoute)
+  stationArt(el('rail8'), p, c.tradeRoute, c.design)
 }

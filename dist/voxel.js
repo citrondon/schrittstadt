@@ -1,3 +1,4 @@
+import { paints, signboard, flag } from './heraldry.js'
 import { buildDistrict, ferris } from './district.js'
 import { destinations } from './frontier.js'
 import { pname } from './life.js'
@@ -109,6 +110,17 @@ export function createWorld(canvas, tip, activity) {
     room >= 0
       ? k % 64 >= 0 && k % 64 < 10 && Math.floor(k / 64) >= 0 && Math.floor(k / 64) < 7 && !blocked.has(k)
       : available(c, k) && !blocked.has(k)
+  const board = document.createElement('canvas')
+  board.width = 136
+  board.height = 42
+  const texture = new T.CanvasTexture(board)
+  texture.colorSpace = T.SRGBColorSpace
+  texture.magFilter = T.NearestFilter
+  const placard = new T.Mesh(
+    new T.PlaneGeometry(1.46, 0.45),
+    new T.MeshBasicMaterial({ map: texture, transparent: true, side: T.DoubleSide, alphaTest: 0.1 }),
+  )
+  scene.add(placard)
   function building(k, p) {
     const [u, v] = xy(k),
       cat = items[p.name]?.category ?? 1
@@ -151,6 +163,22 @@ export function createWorld(canvas, tip, activity) {
       tree(u, v, 0.72, biomes[c.region][1])
       return
     }
+    const home = p.name === 'Zuhause' ? c.design : null
+    if (home) {
+      const g = board.getContext('2d')
+      g.clearRect(0, 0, board.width, board.height)
+      if (!c.founding?.active) signboard(g, home, c.townLabel || 'Schrittstadt', c.people, 53, 41)
+      flag(g, home, 110, 41, 0)
+      texture.needsUpdate = true
+      placard.visible = true
+      placard.position.set(u, 1.56 + (p.level - 1) * 0.25, v + 0.15)
+      for (let j = 0; j < 4; j++) {
+        const a = u + (j < 2 ? -0.34 : 0.25) + (j % 2) * 0.08,
+          h = [0.09, 0.16, 0.22, 0.07][home.Garten]
+        box(a, 0.005, v + 0.49, 0.02, h, 0.02, '#597b38')
+        box(a, h, v + 0.49, 0.06, 0.05, 0.06, paints.Garten[home.Garten])
+      }
+    }
     const height = 0.65 + p.level * 0.25 + (p.name === 'Hochhaus' ? 1.8 : 0),
       color = [
         '#99ad7e',
@@ -165,7 +193,7 @@ export function createWorld(canvas, tip, activity) {
       ][cat]
     box(u + 0.04, 0.003, v + 0.05, 0.96, 0.006, 0.98, '#77685c')
     box(u, 0.01, v, 0.86, 0.12, 0.87, dark)
-    box(u, 0.12, v, 0.82, height - 0.12, 0.82, color)
+    box(u, 0.12, v, 0.82, height - 0.12, 0.82, home ? paints.Fassade[home.Fassade] : color)
     for (let j = 0; j < 4; j++)
       box(u + (j % 2 ? -0.4 : 0.4), 0.09, v + (j < 2 ? -0.4 : 0.4), 0.055, height, 0.055, wood)
     for (let j = 0; j < 4; j++) {
@@ -181,7 +209,7 @@ export function createWorld(canvas, tip, activity) {
         }
       }
     }
-    box(u, 0.09, v + 0.428, 0.19, 0.41, 0.035, wood)
+    box(u, 0.09, v + 0.428, 0.19, 0.41, 0.035, home ? paints.Tür[home.Tür] : wood)
     lit(u + 0.055, 0.27, v + 0.452, 0.03, 0.03, 0.02, '#ffd265')
     for (let j = 0; j < 4; j++) {
       box(
@@ -212,7 +240,7 @@ export function createWorld(canvas, tip, activity) {
         1 - j * 0.16,
         0.079,
         1.02,
-        cat === 4 ? '#48536d' : j % 2 ? '#bb493d' : '#ce5941',
+        home ? paints.Dach[home.Dach] : cat === 4 ? '#48536d' : j % 2 ? '#bb493d' : '#ce5941',
       )
     box(u - 0.27, height + 0.2, v - 0.24, 0.12, 0.34, 0.14, wood)
   }
@@ -275,6 +303,7 @@ export function createWorld(canvas, tip, activity) {
     geometry = []
     glow = []
     blocked.clear()
+    placard.visible = false
     wheels.length = 0
     const i = c.region,
       [base, green, air, stone] = biomes[i],
@@ -582,6 +611,8 @@ export function createWorld(canvas, tip, activity) {
     const sig = [
       room,
       c.revision,
+      c.people,
+      c.townLabel,
       c.region,
       c.lastGoal,
       c.land,
@@ -848,6 +879,9 @@ export function createWorld(canvas, tip, activity) {
     },
     dispose() {
       for (const mesh of pool) mesh.dispose()
+      placard.geometry.dispose()
+      placard.material.dispose()
+      texture.dispose()
       geom.dispose()
       surface.dispose()
       mat.dispose()

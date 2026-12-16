@@ -1,8 +1,9 @@
+import { flag, paints } from './heraldry.js'
 import { pen, sprite } from './atlas.js'
 import { dragon } from './frontierArt.js'
 
 // A small, hand-drawn platform on the evening line.
-export function stationArt(canvas, partner, route) {
+export function stationArt(canvas, partner, route, design) {
   const g = canvas.getContext('2d'),
     r = pen(g),
     ink = '#1b183c',
@@ -54,7 +55,7 @@ export function stationArt(canvas, partner, route) {
     }
     for (let j = 0; j < 9; j++) {
       r(27 - j, 31 + j * 2, 103 + 2 * j, 3, ink)
-      r(30 - j, 31 + j * 2, 97 + j * 2, 2, j % 2 ? '#347688' : '#47979c')
+      r(30 - j, 31 + j * 2, 97 + j * 2, 2, j % 2 && design ? paints.Stadtfarbe[design.Stadtfarbe] : '#47979c')
     }
     r(16, 47, 125, 4, ink)
     r(20, 47, 117, 1, '#97dfca')
@@ -82,6 +83,7 @@ export function stationArt(canvas, partner, route) {
       r(x - 2, 47, 6, 6, lemon)
       r(x - 1, 44, 4, 2, ink)
     }
+    if (design) flag(g, design, 154, 78, t)
     if (partner) dragon(g, 191, 28 + Math.sin(t) * 2, t, ...partner.dragon, 0.55)
     sprite(g, partner?.pets[0] ?? 0, 145, 78, t)
     const x = route ? ((t * 18) % 480) - 50 : 256

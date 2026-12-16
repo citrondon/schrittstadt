@@ -695,6 +695,7 @@ export function createBook(api) {
   function closet(c) {
     return (
       button('Ankleideraum öffnen', () => api.studio(), 'go') +
+      button('Stadt gestalten', () => api.townStudio()) +
       '<p>Probiere Looks für deine Figur und deinen Hamster aus. Du kannst drei Lieblingsoutfits speichern.</p><p>' +
       escapeText(c.bonus.filter((v) => !v.includes('|')).join(' · ')) +
       '</p>' +
