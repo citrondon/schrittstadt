@@ -12,4 +12,4 @@ The Python setup installs the separately distributed `cryptography` dependency u
 
 The game draws its in-game icons and pixel art in code and generates its audio with Web Audio. The desktop icon files `dist/icon.png` and `packaging/icon.ico` first appear in commit `d3a0d1b` without a source or license recorded in the repository. The Linux source archive omits both.
 
-These notices document the bundled third-party licenses. A license for the Schrittstadt project itself is pending approval.
+These notices document the bundled third-party licenses. The [MIT License for Schrittstadt](LICENSE) applies to the project code. The bundled components retain the licenses listed above.

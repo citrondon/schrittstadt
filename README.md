@@ -24,4 +24,4 @@ The launcher opens [Schrittstadt in your browser](http://127.0.0.1:8731/). Set y
 
 ## Local checks
 
-Run `.venv/bin/python -B -m unittest discover -s tests` and, with Node.js 24, `node --test tests/*.mjs`. See the [release notes](RELEASE_NOTES.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Run `.venv/bin/python -B -m unittest discover -s tests` and, with Node.js 24, `node --test tests/*.mjs`. See the [release notes](RELEASE_NOTES.md) and [third-party notices](THIRD_PARTY_NOTICES.md). The project code is available under the [MIT License](LICENSE).
