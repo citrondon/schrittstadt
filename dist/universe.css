@@ -1,0 +1,170 @@
+.shortcuts button[data-page='Planet'] {
+  color: #8bf3dc;
+}
+@media (min-width: 821px) and (max-width: 1120px) {
+  .shortcuts button[data-page='Sternenpost'] {
+    display: none;
+  }
+  .shortcuts {
+    gap: 9px;
+  }
+}
+@media (min-width: 821px) and (max-width: 935px) {
+  .shortcuts button[data-page='Weltkarte'] {
+    display: none;
+  }
+}
+.cosmos > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cosmos .inline {
+  margin: 12px 0;
+}
+.cosmos .inline span,
+.cosmos small {
+  color: #abd4e9;
+  font-size: 13px;
+}
+.cosmos .faces small {
+  display: block;
+  color: inherit;
+  margin: 4px 0;
+  font-weight: 400;
+}
+.cosmos .lifeSheet label {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 14px;
+  color: #a8e8d9;
+}
+.cosmos .lifeSheet select {
+  min-width: 0;
+}
+#globe {
+  touch-action: none;
+  cursor: grab;
+}
+#globe:active {
+  cursor: grabbing;
+}
+.phaseSteps {
+  display: grid;
+  gap: 6px;
+}
+.phaseSteps span {
+  display: flex;
+  justify-content: space-between;
+  color: #9da5c4;
+  font-size: 14px;
+}
+.phaseSteps .past {
+  color: #72dfc4;
+}
+.phaseSteps .current {
+  color: #ffd86c;
+}
+.tvSet {
+  padding: 9px;
+  background: #11152c;
+  border: 3px solid #525882;
+  border-radius: 14px;
+  box-shadow: 0 6px #10122b;
+}
+.book #studio {
+  margin: 0;
+  border: none;
+}
+.tvSet #caption {
+  padding: 15px 12px;
+  min-height: 96px;
+  font-size: 17px;
+  color: #fff4d8;
+  line-height: 1.55;
+}
+.stations {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.stations button {
+  text-align: left;
+}
+.book .cosmos progress {
+  width: 100%;
+  display: block;
+}
+@media (max-width: 680px) {
+  .cosmos .inline button:not(.close),
+  .cosmos .lifeSheet select {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .cosmos .lifeSheet {
+    padding: 12px;
+  }
+  .tvSet #caption {
+    font-size: 15px;
+  }
+  .cosmos .stations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .book .cosmos .stations button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+.onTrack #message {
+  top: 22%;
+  font-size: clamp(16px, 1.8vw, 32px);
+}
+@media (max-width: 680px) {
+  .onTrack #message {
+    top: 26%;
+    max-width: 65vw;
+    left: var(--pad);
+    transform: none;
+  }
+  .onTrack #lab {
+    position: absolute;
+    left: calc(100% + 6px);
+    bottom: 0;
+    white-space: nowrap;
+  }
+  .onTrack #paper {
+    display: none;
+  }
+}
+@media (min-width: 821px) {
+  .shortcuts {
+    gap: clamp(8px, 1vw, 24px);
+  }
+  .shortcuts button {
+    font-size: clamp(18px, 1.75vw, 40px);
+  }
+}
+@media (max-width: 365px) {
+  .onTrack #tripIcon {
+    display: none;
+  }
+  .onTrack #lab,
+  .onTrack #camName {
+    font-size: 14px;
+    padding: 5px;
+  }
+  .onTrack #trip {
+    max-width: 33vw;
+  }
+}
+@media (max-height: 540px) {
+  .onTrack #goal,
+  .onTrack #mode,
+  .onTrack #supply {
+    display: none;
+  }
+  .onTrack #message {
+    top: 18%;
+    font-size: 15px;
+  }
+}

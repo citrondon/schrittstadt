@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#11142f" />
+    <title>Schrittstadt</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="fonts/jersey.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="book.css" />
+    <link rel="stylesheet" href="journey.css" />
+    <link rel="stylesheet" href="universe.css" />
+    <link rel="stylesheet" href="frontier.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <section id="world" aria-label="Dein Dorf">
+        <canvas id="scene" aria-label="Deine Figur auf dem Weg durch Schrittstadt"></canvas>
+        <canvas id="view" hidden></canvas><canvas id="voxel" hidden></canvas>
+        <div id="dock">
+          <button id="trip">
+            <canvas id="tripIcon" width="42" height="36"></canvas
+            ><span
+              ><b id="tripLabel"></b><small id="tripSub"></small
+              ><span class="track"><span id="tripBar"></span></span
+            ></span>
+          </button>
+          <button id="paper" data-page="Stadtzeitung" title="Stadtzeitung (Z)" aria-label="Stadtzeitung">
+            <svg viewBox="0 0 24 22" width="27" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="#9c6680" d="M1 4h21v16H1z" />
+              <path fill="#ffefc8" d="M4 1h19v18H4z" />
+              <path fill="#723449" d="M6 3h15v3H6z" />
+              <path fill="#d87955" d="M6 8h7v5H6z" />
+              <path fill="#453954" d="M15 8h6v1h-6zm0 3h6v1h-6zM6 15h15v1H6z" /></svg
+            ><span>Zeitung</span>
+          </button>
+          <button id="lab" data-page="Demo-Labor" hidden>Demo-Labor</button>
+        </div>
+        <div class="cameraDock">
+          <button id="explore7" data-page="Stadtviertel" title="Stadtviertel, Tiefsee und Königreiche (B)">
+            Entdecken</button
+          ><button id="placeAction" hidden></button><button id="tip" hidden></button
+          ><button id="camName">Dorfweg</button>
+        </div>
+        <canvas id="arcade" hidden width="208" height="60"></canvas>
+        <div id="quip" hidden></div>
+        <header>
+          <h1><i data-icon="house"></i>Schrittstadt</h1>
+          <div class="shortcuts">
+            <button data-page="Stadt">Stadt</button>
+            <button data-page="Weltkarte">Weltkarte</button>
+            <button data-page="Abenteuer">Abenteuer</button>
+            <button data-page="Sternenpost" title="Sternenpost (P)">Sternenpost</button>
+            <button data-page="Planet" title="Universum (U)">Universum</button>
+            <button data-page="Training">Training</button>
+          </div>
+          <nav aria-label="Spieloptionen">
+            <button id="watch" class="tile" title="Pixel Watch verbinden" aria-label="Pixel Watch verbinden">
+              <i data-icon="watch"></i>
+            </button>
+            <button id="stats" class="tile" title="Statistik" aria-label="Statistik">
+              <i data-icon="chart"></i>
+            </button>
+            <button id="sound" class="tile" title="Ton einschalten (M)" aria-label="Ton einschalten">
+              <i data-icon="mute"></i>
+            </button>
+            <button id="fullscreen" class="tile" title="Vollbild (F)" aria-label="Vollbild">
+              <i data-icon="full"></i>
+            </button>
+            <button id="menu" class="tile" title="Menü (Esc)" aria-label="Menü">
+              <i data-icon="menu"></i>
+            </button>
+          </nav>
+        </header>
+        <button id="goal" class="panel" title="Dorfausbau">
+          <i data-icon="kiosk"></i>
+          <span class="goalText">
+            <span class="sub">Nächstes Ziel</span>
+            <span class="goalLine"
+              ><strong id="target">Kiosk</strong><span id="goalMeters">0 / 250 m</span></span
+            >
+            <span class="track"><span id="progress"></span></span>
+          </span>
+        </button>
+        <div id="rival" class="panel" hidden>
+          <i data-icon="ghost"></i>
+          <div><span class="sub" id="rivalTitle"></span><strong id="lead"></strong></div>
+        </div>
+        <div id="message" role="status" hidden></div>
+        <button id="supply" class="panel" data-page="Hamster" title="Hamster und Stromnetz">
+          <i data-icon="bolt"></i><span id="charge">0</span><i data-icon="coin"></i><span id="coins">50</span>
+        </button>
+        <button
+          id="wheel"
+          data-page="Hamster"
+          aria-label="Hamster besuchen"
+          title="Hamster besuchen"
+        ></button>
+        <div id="you" class="marker">DU</div>
+        <div id="mode" hidden></div>
+      </section>
+      <footer>
+        <div class="console">
+          <div class="meter speed">
+            <div class="caption"><i data-icon="speed"></i>Tempo</div>
+            <div class="reading">
+              <button class="tile adjust" id="minus" aria-label="Tempo verringern">−</button>
+              <div><span id="speed">3,0</span> <small>km/h</small></div>
+              <button class="tile adjust" id="plus" aria-label="Tempo erhöhen">+</button>
+            </div>
+          </div>
+          <div class="meter">
+            <div class="caption"><i data-icon="flag"></i>Strecke</div>
+            <div class="reading"><span id="meters">0</span><small id="unit">m</small></div>
+          </div>
+          <div class="meter">
+            <div class="caption"><i data-icon="clock"></i>Zeit</div>
+            <div class="reading" id="time">00:00</div>
+          </div>
+          <div class="actions">
+            <div id="vitals" hidden>
+              <div><i data-icon="heart"></i><span id="pulse">–</span> <small>bpm</small></div>
+              <span id="steps">0 Schritte</span>
+            </div>
+            <button class="action primary" id="start" disabled>
+              <i data-icon="play"></i><span>Starten</span>
+            </button>
+            <button class="action secondary" id="other" disabled>
+              <i data-icon="ghost"></i><span>Demo</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="heading">
+      <div class="dialogHead">
+        <h2 id="heading"></h2>
+        <button class="tile close" aria-label="Schließen" autofocus>×</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>
