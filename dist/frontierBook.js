@@ -165,7 +165,7 @@ export function frontierBook(ui, canvas) {
         '</div>' +
         line(b('Durch die Stadt gehen', () => api.camera(3)) + b('Stadtplan', () => open('Stadt')) + walk()) +
         p(
-          'In 3D bewegst du dich mit WASD oder einem Klick. Ziehe zum Umschauen. E betritt Gebäude oder führt zurück. Bei einer laufenden Runde folgt das automatische Gehen deinem Tempo.',
+          'In 3D bewegst du dich mit WASD oder einem Klick. Ziehe zum Umschauen und zoome mit dem Mausrad. V wechselt zwischen Übersicht und Ego-Ansicht. E betritt Gebäude oder führt zurück. Bei einer laufenden Runde folgt das automatische Gehen deinem Tempo.',
         ),
       card(
         '<span>DEIN VIERTEL</span>' +

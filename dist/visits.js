@@ -106,16 +106,17 @@ export function visit(ui, card, back) {
     active = is3d
     web.hidden = !active
     map.hidden = active
-    el('plus8').hidden = el('minus8').hidden = active
+    el('plus8').hidden = el('minus8').hidden = active && !world.overhead()
     el('walk8').setAttribute('aria-pressed', String(active))
     el('map8').setAttribute('aria-pressed', String(!active))
     status.textContent = active
-      ? 'WASD · Ziehen · Weg anklicken'
+      ? 'WASD · Ziehen · Weg anklicken · V Kamera wechseln'
       : 'Karte ziehen · Gebäude antippen · Mit dem Mausrad zoomen'
     world?.reset()
   }
   function zoom(factor) {
-    scale = Math.min(60, Math.max(6, scale * factor))
+    if (active) world.zoom(factor)
+    else scale = Math.min(60, Math.max(6, scale * factor))
   }
   el('plus8').onclick = () => zoom(1.3)
   el('minus8').onclick = () => zoom(1 / 1.3)
@@ -154,7 +155,7 @@ export function visit(ui, card, back) {
     try {
       const module = await import('./voxel.js')
       if (!alive()) return
-      world ??= module.createWorld(web, status, null)
+      world ??= module.createWorld(web, status, null, source.style)
       mode(true)
     } catch {
       mode(false)
@@ -168,16 +169,27 @@ export function visit(ui, card, back) {
         if (
           active &&
           alive() &&
-          ['w', 'a', 's', 'd', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey &&
+          ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'v'].includes(e.key.toLowerCase())
         ) {
           e.preventDefault()
           world.keyEvent(e, type === 'keydown')
+          if (e.key.toLowerCase() === 'v') el('plus8').hidden = el('minus8').hidden = !world.overhead()
         }
       },
       { signal },
     )
   window.addEventListener('blur', () => world?.reset(), { signal })
-  dialog.addEventListener('close', stop, { signal })
+  // A queued close from a previous visit may arrive after the dialog reopens.
+  dialog.addEventListener(
+    'close',
+    () => {
+      if (!alive()) stop()
+    },
+    { signal },
+  )
   function render(now) {
     if (!alive()) return stop()
     requestAnimationFrame(render)

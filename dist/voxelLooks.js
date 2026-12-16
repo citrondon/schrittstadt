@@ -147,25 +147,39 @@ function pack(p, type) {
 }
 
 export function hostModel(emit, x, y, z, look, t) {
-  const p = model(emit, x, y, z)
+  person(emit, x, y, z, look, 0, 0, t)
+}
+
+export function playerModel(emit, x, y, z, look, yaw, stride) {
+  person(emit, x, y, z, look, yaw, stride)
+}
+
+function person(emit, x, y, z, look, yaw, stride, waveTime) {
+  const p = model(emit, x, y, z, 1, yaw)
   const skin = swatches.Haut[look.Haut],
     jacket = swatches.Jacke[look.Jacke]
   for (const side of sides) {
-    p(side * 6, 0, 1, 9, 5, 13, swatches.Schuhe[look.Schuhe])
-    p(side * 6, 5, 0, 8, 14, 10, swatches.Hose[look.Hose])
+    const step = stride * side
+    const lift = Math.max(0, step) * 2
+    p(side * 6, lift, 1 + step * 5, 9, 5, 13, swatches.Schuhe[look.Schuhe])
+    p(side * 6, 5 + lift, step * 4, 8, 14, 10, swatches.Hose[look.Hose])
+    if (waveTime === undefined || side < 0) {
+      p(side * 13, 26, -step * 3, 6, 13, 10, jacket)
+      p(side * 13, 20, -step * 6, 6, 7, 8, skin)
+    }
     p(side * 5.3, 48, 10, 2.6, 4, 1.5, ink)
   }
   p(0, 18, 0, 22, 22, 16, jacket)
   p(0, 19, 8, 1.5, 20, 1, cream)
   if (look.Jacke === 11) p(0, 29, 8.5, 22, 4, 1, cream)
-  p(-13, 26, 0, 6, 13, 10, jacket)
-  p(-13, 20, 0, 6, 7, 8, skin)
-  // Wave from a fixed elbow. Both ends of the sleeve stay on the shoulder.
-  const wave = Math.sin(t * 4) * 2.5
-  p(15, 32, 0, 10, 7, 9, jacket)
-  p(20, 33, 0, 7, 8, 8, jacket)
-  p(21 + wave / 2, 40, 0, 6, 7, 7, skin)
-  p(21 + wave, 46, 0, 7, 6, 8, skin)
+  if (waveTime !== undefined) {
+    // Wave from a fixed elbow. Both ends of the sleeve stay on the shoulder.
+    const wave = Math.sin(waveTime * 4) * 2.5
+    p(15, 32, 0, 10, 7, 9, jacket)
+    p(20, 33, 0, 7, 8, 8, jacket)
+    p(21 + wave / 2, 40, 0, 6, 7, 7, skin)
+    p(21 + wave, 46, 0, 7, 6, 8, skin)
+  }
   p(0, 40, 0, 21, 19, 20, skin)
   p(0, 44, 10, 4, 1, 1, '#a24d50')
   pack(p, look.Rucksack)

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initialStyle, options, swatches } from '../dist/looks.js'
 import { choices, paints } from '../dist/heraldry.js'
-import { hostModel, hamsterModel, gardenModel } from '../dist/voxelLooks.js'
+import { hostModel, playerModel, hamsterModel, gardenModel } from '../dist/voxelLooks.js'
 
 function collect(model, ...args) {
   const boxes = []
@@ -104,4 +104,15 @@ test('Four different garden shapes fit beside the door and below the window boxe
     }
   }
   assert.equal(shapes.size, choices.Garten.length)
+})
+
+test('The controllable walker keeps both arms attached and one foot planted at every stride', () => {
+  for (const stride of [-1, -0.5, 0, 0.5, 1]) {
+    const boxes = collect(playerModel, 0, 0, 0, { ...initialStyle(), Rucksack: 4 }, 0, stride)
+    connected(boxes)
+    const shoes = boxes.filter((box) => box[6] === swatches.Schuhe[0])
+    assert.equal(shoes.length, 2)
+    assert.equal(Math.min(...shoes.map((box) => box[1])), 0)
+    assert.equal(shoes[1][2] > shoes[0][2], stride > 0)
+  }
 })

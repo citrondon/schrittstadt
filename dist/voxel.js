@@ -1,4 +1,4 @@
-import { hostModel, hamsterModel, gardenModel } from './voxelLooks.js'
+import { hostModel, playerModel, hamsterModel, gardenModel } from './voxelLooks.js'
 import { hamsterRim } from './looks.js'
 import { paints, signboard, flag } from './heraldry.js'
 import { buildDistrict, ferris } from './district.js'
@@ -28,7 +28,9 @@ const hash = (x, z = 0) => {
 }
 const key = (x, z) => point(Math.round(x), Math.round(z))
 const lerp = (a, b, t) => a + (b - a) * t
-export function createWorld(canvas, tip, activity) {
+const rad = Math.PI / 180
+const spawn = [32, 33.75]
+export function createWorld(canvas, tip, activity, visitorStyle) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' })
   renderer.setPixelRatio(1)
   const scene = new T.Scene(),
@@ -53,6 +55,10 @@ export function createWorld(canvas, tip, activity) {
   surface.magFilter = surface.minFilter = T.NearestFilter
   surface.needsUpdate = true
   mat.map = surface
+  const faded = mat.clone()
+  faded.transparent = true
+  faded.opacity = 0.115
+  faded.depthWrite = false
   const pool = []
   function drawBoxes(index, list, material = mat) {
     if (!pool[index] || pool[index].instanceMatrix.count < list.length) {
@@ -85,12 +91,20 @@ export function createWorld(canvas, tip, activity) {
     actors = [],
     blocked = new Set(),
     signature = '',
+    skyStart = 0,
+    starStart = 0,
     c,
     room = -1,
     inside = '',
-    x = 32,
-    z = 35,
-    angle = 0.12,
+    x = spawn[0],
+    z = spawn[1],
+    angle = 25 * rad,
+    elevation = 46 * rad,
+    distance = 5 / Math.sin(elevation),
+    firstPerson = false,
+    heading = 0,
+    stepPhase = 0,
+    outsideAngle = angle,
     pitch = 0.025,
     last = 0,
     keys = new Set(),
@@ -174,6 +188,77 @@ export function createWorld(canvas, tip, activity) {
     flag(g, c.design, 110, 41, 0)
     texture.needsUpdate = true
   }
+  // Static boxes stay batched. Track their ranges so only the buildings between
+  // the camera and the player need to move to the translucent batch.
+  const scenery = []
+  const sight = new T.Ray()
+  const crossing = new T.Vector3()
+  function recordScenery(start, lightStart, home = false) {
+    if (geometry.length === start) return
+    const bounds = new T.Box3()
+    for (let i = start; i < geometry.length; i++) {
+      const [u, b, v, w, h, d] = geometry[i]
+      bounds.expandByPoint(crossing.set(u - w / 2, b, v - d / 2))
+      bounds.expandByPoint(crossing.set(u + w / 2, b + h, v + d / 2))
+    }
+    if (bounds.max.y < 0.25) return
+    if (home) {
+      bounds.max.y = placard.position.y + (board.height * pixel) / 2
+      bounds.min.x = placard.position.x - (board.width * pixel) / 2
+      bounds.max.x = placard.position.x + (board.width * pixel) / 2
+    }
+    bounds.expandByScalar(0.12)
+    const group = {
+      bounds,
+      home,
+      ranges: [
+        [start, geometry.length],
+        [lightStart, glow.length],
+      ],
+      hidden: false,
+    }
+    scenery.push(group)
+    return group
+  }
+  function revealPlayer() {
+    const overview = overhead()
+    if (!overview && !pool[3]?.count) return
+    sight.origin.set(x, 0.12, z)
+    sight.direction.subVectors(eye.position, sight.origin).normalize()
+    const maxDistance = eye.position.distanceToSquared(sight.origin)
+    let changed = false
+    for (const item of scenery) {
+      const hidden =
+        overview &&
+        sight.intersectBox(item.bounds, crossing) !== null &&
+        crossing.distanceToSquared(sight.origin) < maxDistance
+      if (hidden === item.hidden) continue
+      item.hidden = hidden
+      changed = true
+      if (item.home) placard.material.opacity = hidden ? 0 : 1
+      item.ranges.forEach(([start, end], index) => {
+        if (start === end) return
+        const batch = pool[index].instanceMatrix
+        const list = index ? glow : geometry
+        for (let i = start; i < end; i++) {
+          const [, b, , , h] = list[i]
+          // Change just the Y translation in the instanced matrix.
+          batch.array[i * 16 + 13] = hidden ? -100 : b + h / 2
+        }
+        batch.needsUpdate = true
+      })
+    }
+    if (!changed) return
+    const transparent = []
+    for (const item of scenery)
+      if (item.hidden) {
+        item.ranges.forEach(([start, end], index) => {
+          const list = index ? glow : geometry
+          for (let i = start; i < end; i++) transparent.push(list[i])
+        })
+      }
+    drawBoxes(3, transparent, faded)
+  }
   function building(k, p) {
     const [u, v] = xy(k),
       cat = items[p.name]?.category ?? 1
@@ -183,7 +268,6 @@ export function createWorld(canvas, tip, activity) {
     if (p.name === 'Hamsterrad' || p.name === 'Freizeitpark' || p.name === 'Jahrmarkt') {
       const hamster = p.name === 'Hamsterrad'
       const rim = hamster ? hamsterRim(c.style, tier(c.meters)) : '#f99134'
-      wheels.push([u, v, hamster])
       for (const a of [-1, 1]) box(u + 0.22 * a, 0.015, v, 0.08, 0.54, 0.12, wood)
       box(u, 0.025, v, 0.77, 0.1, 0.24, wood)
       if (hamster) box(u, 0.105, v + 0.16, 0.29, 0.04, 0.2, wood)
@@ -191,7 +275,7 @@ export function createWorld(canvas, tip, activity) {
         const a = (n * Math.PI) / 14
         box(u + 0.42 * Math.cos(a), 0.52 + 0.42 * Math.sin(a), v, 0.088, 0.09, 0.13, n % 2 ? '#773942' : rim)
       }
-      return
+      return { u, v, hamster }
     }
     if (['Straße', 'Weg', 'Brücke'].includes(p.name)) {
       paving(u, v, 0.022, p.name === 'Straße' ? '#777887' : '#cfa16d')
@@ -350,6 +434,9 @@ export function createWorld(canvas, tip, activity) {
     placard.visible = false
     wheels.length = 0
     floors.clear()
+    scenery.length = 0
+    if (pool[3]) pool[3].count = 0
+    placard.material.opacity = 1
     const i = c.region,
       [base, green, air, stone] = biomes[i],
       winter = s.climate.season === 4 && i < 3
@@ -452,6 +539,7 @@ export function createWorld(canvas, tip, activity) {
         const u = 32 + Math.round(Math.cos(a) * r),
           v = 32 + Math.round(Math.sin(a) * r)
         if (available(c, point(u, v)) && u >= 0 && u < 64) continue
+        const start = geometry.length
         const height = 3 + Math.floor(hash(j, 4) * 10)
         for (let q = 0; q < height; q++)
           box(
@@ -463,17 +551,23 @@ export function createWorld(canvas, tip, activity) {
             Math.max(1, 8 - q * 0.65),
             q > height - 3 && i !== 3 ? '#e7e6ff' : stone,
           )
+        recordScenery(start, glow.length)
       }
       for (let u = 32 - land / 2; u < 32 + land / 2; u++)
         for (let v = 32 - land / 2; v < 32 + land / 2; v++) {
           const k = point(u, v),
             rnd = hash(u, v)
           if (c.plots[k]) {
-            building(k, c.plots[k])
+            const start = geometry.length,
+              lights = glow.length
+            const wheel = building(k, c.plots[k])
+            const group = recordScenery(start, lights, c.plots[k].name === 'Zuhause')
+            if (wheel) wheels.push({ ...wheel, group })
             if (solid(c.plots[k])) blocked.add(k)
             continue
           }
           if (k in c.transport.tracks) {
+            const start = geometry.length
             const kind = c.transport.tracks[k]
             if (kind === 7 || kind === 8 || kind === 4) box(u, 0, v, 1, 0.03, 1, '#318bba')
             if (kind === 8) {
@@ -486,7 +580,10 @@ export function createWorld(canvas, tip, activity) {
               box(u, 0.18, v, 0.13, 1.9, 0.13, '#fff1bf')
               box(u, 2, v, 0.5, 0.22, 0.5, '#ef6f52')
             }
-            if (kind >= 7) continue
+            if (kind >= 7) {
+              recordScenery(start, glow.length)
+              continue
+            }
             const blend = adjacent(k).some((n) => Math.abs(k - n) === 1 && c.transport.tracks[n] <= 6)
             box(u, 0, v, blend ? 1 : 0.4, 0.035, blend ? 0.4 : 1, '#614448')
             for (let j of [-0.12, 0.12])
@@ -499,7 +596,10 @@ export function createWorld(canvas, tip, activity) {
                 blend ? 0.045 : 1,
                 '#b5b4bc',
               )
-            if (c.transport.tracks[k] >= 5) box(u, 0.61, v, 0.95, 0.1, 0.77, '#c64c44')
+            if (kind >= 5) {
+              box(u, 0.61, v, 0.95, 0.1, 0.77, '#c64c44')
+              recordScenery(start, glow.length)
+            }
             continue
           }
           if (u === 32 || v === 33 || v === 29 || u === 27 || u === 36) {
@@ -513,7 +613,10 @@ export function createWorld(canvas, tip, activity) {
             continue
           }
           if (rnd < 0.1 && Math.abs(u - 32) + Math.abs(v - 31) > 3) {
+            const start = geometry.length,
+              lights = glow.length
             landmark(u, v, i, winter ? '#b0d7d4' : s.climate.season === 3 && i < 2 ? '#dc852e' : green)
+            recordScenery(start, lights)
             blocked.add(k)
           } else if (rnd < 0.32) {
             box(u, 0.01, v, 0.08, 0.15, 0.08, green)
@@ -523,7 +626,10 @@ export function createWorld(canvas, tip, activity) {
       for (let j = 0; j < 24; j++) {
         const a = j * 2.39,
           r = (land / 2 + 2) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)))
+        const start = geometry.length,
+          lights = glow.length
         landmark(31 + Math.sin(a) * r, 32 + Math.cos(a) * r, i, green)
+        recordScenery(start, lights)
       }
       for (let u = 24; u < 40; u++)
         for (let v = 24; v < 40; v++) {
@@ -541,6 +647,13 @@ export function createWorld(canvas, tip, activity) {
             )
           }
         }
+      if (c.museum.marathon) {
+        box(30, 0, 33, 0.52, 0.7, 0.55, '#656783')
+        box(30, 0.7, 33, 0.29, 0.8, 0.33, '#bdbacf')
+      }
+      // Sky details belong behind the horizon, never between the overhead camera and ground.
+      skyStart = geometry.length
+      starStart = glow.length
       for (let j = 0; j < 90; j++)
         if (night)
           lit(
@@ -555,28 +668,64 @@ export function createWorld(canvas, tip, activity) {
       lit(32, 6, 16, 2, 2, 2, night ? '#fffbd4' : '#ffdc7f')
       for (let j = 0; j < 16 && !night; j++)
         box(hash(j) * 40 + 10, 5 + hash(j, 2) * 4, hash(j, 3) * 42 + 8, 4, 0.46, 1.3, '#ffffff')
-      if (c.museum.marathon) {
-        box(30, 0, 33, 0.52, 0.7, 0.55, '#656783')
-        box(30, 0.7, 33, 0.29, 0.8, 0.33, '#bdbacf')
-      }
     }
     // The usual spot may have been built over in a visiting town.
     hostSpot = !activity && room < 0 ? greetingSpot() : null
     drawBoxes(0, geometry)
     drawBoxes(1, glow, lamp)
     if (!free(key(x, z))) {
-      const k = Array.from({ length: 4096 }, (_, i) => i).find(free)
-      if (k !== undefined) [x, z] = xy(k)
+      // A town can have a building on the usual spawn tile.
+      let nearest = Infinity,
+        spot
+      for (let k = 0; k < 4096; k++) {
+        const dist = ((k % 64) - x) ** 2 + (Math.floor(k / 64) - z) ** 2
+        if (dist < nearest && free(k)) {
+          spot = k
+          nearest = dist
+        }
+      }
+      if (spot !== undefined) [x, z] = xy(spot)
     }
     route = []
   }
+  const overhead = () => room < 0 && !firstPerson
+  function zoom(factor) {
+    if (!overhead()) return
+    distance = T.MathUtils.clamp(distance / factor, 3.8, 11)
+  }
+  function positionCamera() {
+    const overview = overhead()
+    const fov = overview ? 43 : 67
+    if (eye.fov !== fov) {
+      eye.fov = fov
+      eye.updateProjectionMatrix()
+    }
+    pool[0].count = overview ? skyStart : geometry.length
+    pool[1].count = overview ? starStart : glow.length
+    if (overview) {
+      // Frame the player below centre to show more of the street ahead.
+      const offset = distance * (Math.cos(elevation) - 0.235)
+      eye.position.set(
+        x + Math.sin(angle) * offset,
+        0.3 + Math.sin(elevation) * distance,
+        z + Math.cos(angle) * offset,
+      )
+      eye.rotation.set(-elevation, angle, 0, 'YXZ')
+    } else {
+      eye.position.set(x, room >= 0 ? 1.16 : 0.62, z)
+      eye.rotation.set(pitch, angle, 0, 'YXZ')
+    }
+  }
   function go(k, automatic = false) {
+    if (!automatic) manual = 0
     autoRoute = automatic
     if (!free(k)) k = adjacent(k).find(free)
     if (k === undefined) return
     route = path(key(x, z), k, free).slice(1)
   }
   function enter(n, label = '') {
+    if (room < 0) outsideAngle = angle
+    drag = null
     district = -1
     rideStart = -1
     closeFriend = -1
@@ -586,14 +735,14 @@ export function createWorld(canvas, tip, activity) {
     inside = label
     signature = ''
     if (n < 0) {
-      ;[x, z] = focus || [32, 34]
+      ;[x, z] = focus || spawn
       focus = null
     } else {
       focus ??= [x, z]
       x = 4
       z = 5
     }
-    angle = 0
+    angle = n < 0 ? outsideAngle : 0
     pitch = -0.055
   }
   function visit(i, who) {
@@ -616,33 +765,64 @@ export function createWorld(canvas, tip, activity) {
       else enter(items[name]?.category ?? 5, name)
     }
   }
+  canvas.onwheel = (e) => {
+    if (!overhead() || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1)
+    zoom(Math.exp(-T.MathUtils.clamp(delta, -220, 220) * 0.0016))
+  }
   canvas.onpointerdown = (e) => {
-    drag = [e.clientX, e.clientY, false]
+    if (drag || e.button !== 0) return
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove = (e) => {
-    if (!drag) return
-    const dx = e.clientX - drag[0],
-      dy = e.clientY - drag[1]
+    if (drag?.id !== e.pointerId) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return
     angle -= dx * 0.006
-    pitch = Math.max(-1.3, Math.min(1, pitch - dy * 0.006))
-    drag = [e.clientX, e.clientY, drag[2] || Math.abs(dx) + Math.abs(dy) > 2]
-    manual = performance.now() + 2400
+    if (overhead()) elevation = T.MathUtils.clamp(elevation + dy * 0.004, 32 * rad, 69 * rad)
+    else pitch = T.MathUtils.clamp(pitch - dy * 0.006, -1.3, 1)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: true }
+    if (!overhead()) manual = performance.now() + 2400
+  }
+  canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+    if (drag?.id === e.pointerId) drag = null
   }
   canvas.onpointerup = (e) => {
-    if (drag && !drag[2]) {
+    if (drag?.id !== e.pointerId) return
+    if (!drag.moved) {
       const b = canvas.getBoundingClientRect(),
         pos = new T.Vector3()
       ray.setFromCamera(
         new T.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2),
         eye,
       )
-      if (ray.ray.intersectPlane(plane, pos)) go(key(pos.x, pos.z))
+      if (
+        ray.ray.intersectPlane(plane, pos) &&
+        pos.x >= -0.5 &&
+        pos.x < 63.5 &&
+        pos.z >= -0.5 &&
+        pos.z < 63.5
+      )
+        go(key(pos.x, pos.z))
+    }
+    drag = null
+  }
+  function switchView() {
+    if (room >= 0) return
+    firstPerson = !firstPerson
+    // A first-person camera can stand closer to a wall than the walker fits.
+    if (!firstPerson && c && !fits(x, z, 0.16)) {
+      x = Math.round(x) + T.MathUtils.clamp(x - Math.round(x), -0.33, 0.33)
+      z = Math.round(z) + T.MathUtils.clamp(z - Math.round(z), -0.33, 0.33)
     }
     drag = null
   }
   function keyEvent(e, down) {
     const k = e.key.toLowerCase()
+    if (k === 'v' && down && !e.repeat) return switchView()
     if (k === 'e' && down) action()
     if (!inside && room >= 0 && down && ['[', ']', 'q'].includes(k)) {
       let n = (room + (k === '[' ? 8 : 1)) % 9
@@ -698,14 +878,17 @@ export function createWorld(canvas, tip, activity) {
     const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
     const f = axis('w', 's'),
       side = axis('d', 'a')
-    if (f || side || keys.has('arrowleft') || keys.has('arrowright')) {
+    const previousX = x,
+      previousZ = z
+    const turning = axis('arrowleft', 'arrowright')
+    angle += turning * dt * 2
+    if (f || side || (!overhead() && turning)) {
       route = []
       manual = performance.now() + 3000
-      angle += axis('arrowleft', 'arrowright') * dt * 2
       const nx = x + (side * Math.cos(angle) - f * Math.sin(angle)) * dt * 2,
         nz = z - (side * Math.sin(angle) + f * Math.cos(angle)) * dt * 2
-      if (free(key(nx, z))) x = nx
-      if (free(key(x, nz))) z = nz
+      if (overhead() ? fits(nx, z, 0.16) : free(key(nx, z))) x = nx
+      if (overhead() ? fits(x, nz, 0.16) : free(key(x, nz))) z = nz
     } else if (performance.now() > manual) {
       if (!route.length && s.speed && c.preferences.auto && rideStart < 0) {
         const dest =
@@ -740,8 +923,10 @@ export function createWorld(canvas, tip, activity) {
         } else if (dist > 0) {
           x += (dx * step) / dist
           z += (dz * step) / dist
-          const dir = Math.atan2(-dx, -dz) - angle
-          angle += Math.atan2(Math.sin(dir), Math.cos(dir)) * Math.min(1, dt * 4)
+          if (!overhead()) {
+            const dir = Math.atan2(-dx, -dz) - angle
+            angle += Math.atan2(Math.sin(dir), Math.cos(dir)) * Math.min(1, dt * 4)
+          }
         }
       }
     }
@@ -760,6 +945,7 @@ export function createWorld(canvas, tip, activity) {
           }
         }
     }
+    const controls = firstPerson ? 'WASD · Ziehen · V Übersicht' : 'WASD · Ziehen · Mausrad · V Ego'
     tip.textContent =
       room >= 0
         ? inside
@@ -767,13 +953,26 @@ export function createWorld(canvas, tip, activity) {
           : rooms[room] + ' · Q Raum wechseln · E zurück'
         : near >= 0
           ? 'E · ' + c.plots[near].name + ' betreten'
-          : 'WASD · Ziehen · Weg anklicken'
-    if (!activity)
-      tip.textContent = near >= 0 ? c.plots[near].name + ' · Zu Besuch' : 'WASD · Ziehen · Weg anklicken'
-    tip.onclick = activity ? action : null
-    eye.position.set(x, room >= 0 ? 1.16 : 0.62, z)
-    eye.rotation.set(pitch, angle, 0, 'YXZ')
+          : controls
+    if (!activity) tip.textContent = (near >= 0 ? c.plots[near].name + ' · ' : '') + controls
+    tip.onclick = activity ? (room < 0 && near < 0 ? switchView : action) : null
+    positionCamera()
+    revealPlayer()
     actors = []
+    const travelled = Math.hypot(x - previousX, z - previousZ)
+    if (travelled > 0) {
+      heading = Math.atan2(x - previousX, z - previousZ)
+      stepPhase += travelled * 7
+    }
+    if (overhead()) {
+      const ground = floorAt(x, z)
+      // A small gold marker separates the controlled figure from passing residents.
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6
+        move(x + Math.cos(a) * 0.235, ground + 0.006, z + Math.sin(a) * 0.235, 0.065, 0.009, 0.065, '#ffe57b')
+      }
+      playerModel(move, x, ground, z, visitorStyle ?? c.style, heading, travelled ? Math.sin(stepPhase) : 0)
+    }
     closeFriend = -1
     if (district === 4) tip.textContent = pname(c, guest) + ' · E zurück'
     if (district === 3) {
@@ -788,7 +987,8 @@ export function createWorld(canvas, tip, activity) {
       }
     }
     if (room < 0) {
-      for (const [u, v, hamster] of wheels) {
+      for (const { u, v, hamster, group } of wheels) {
+        if (group.hidden) continue
         for (let j = 0; j < 8; j++)
           for (let k = 1; k <= 5; k++) {
             const a = (j * Math.PI) / 4 + c.meters * 0.24
@@ -870,10 +1070,11 @@ export function createWorld(canvas, tip, activity) {
         }
       if (s.climate.weather === 3 && t % 13 < 0.14) sun.intensity = 4
       else sun.intensity = s.climate.phase >= 5 || c.region >= 6 ? 0.77 : 2.1
-      if (s.climate.weather === 5) {
-        scene.fog.near = 1.5
-        scene.fog.far = 9
-      } else scene.fog.far = c.preferences.range
+      // Fog distances start at the walker, not at the elevated camera.
+      const offset = overhead() ? Math.hypot(eye.position.x - x, eye.position.y - 0.3, eye.position.z - z) : 0
+      const foggy = s.climate.weather === 5
+      scene.fog.near = offset + (foggy ? 1.5 : c.preferences.range * 0.31)
+      scene.fog.far = offset + (foggy ? 9 : c.preferences.range)
     }
     const atHome = room === 0 && district < 0 && !inside
     if (activity && (atHome || district >= 0 || closeFriend >= 0)) {
@@ -904,12 +1105,13 @@ export function createWorld(canvas, tip, activity) {
       }
     }
     if (rideStart < 0) {
-      const u = x - 0.48 * Math.cos(angle) - 1.21 * Math.sin(angle),
-        v = z + 0.48 * Math.sin(angle) - 1.21 * Math.cos(angle)
+      const lead = overhead() ? 0.06 : 1.21
+      const u = x - 0.48 * Math.cos(angle) - lead * Math.sin(angle),
+        v = z + 0.48 * Math.sin(angle) - lead * Math.cos(angle)
       const clear = fits(u, v, 0.18) && (!hostSpot || Math.hypot(u - hostSpot[0], v - hostSpot[1]) > 0.43)
       if (clear && (c.pets.buddy < 0 || !activity)) {
-        const stride = s.speed || f || side || route.length ? Math.sin(t * 8) : 0
-        hamsterModel(move, u, floorAt(u, v), v, c.style, rank, stride, angle + 0.18)
+        const stride = travelled ? Math.sin(stepPhase) : 0
+        hamsterModel(move, u, floorAt(u, v), v, c.style, rank, stride, overhead() ? heading : angle + 0.18)
       } else if (clear) {
         const fur = shades[c.pets.buddy % 6]
         const b = 0.06 + (s.speed ? 0.022 * Math.sin(t * 8) : 0)
@@ -931,6 +1133,8 @@ export function createWorld(canvas, tip, activity) {
   }
   return {
     draw,
+    zoom,
+    overhead,
     visit,
     enter,
     keyEvent,
@@ -942,6 +1146,13 @@ export function createWorld(canvas, tip, activity) {
       signature = ''
     },
     dispose() {
+      canvas.onwheel =
+        canvas.onpointerdown =
+        canvas.onpointermove =
+        canvas.onpointerup =
+        canvas.onpointercancel =
+        canvas.onlostpointercapture =
+          null
       for (const mesh of pool) mesh.dispose()
       placard.geometry.dispose()
       placard.material.dispose()
@@ -950,6 +1161,7 @@ export function createWorld(canvas, tip, activity) {
       surface.dispose()
       mat.dispose()
       lamp.dispose()
+      faded.dispose()
       renderer.dispose()
     },
   }

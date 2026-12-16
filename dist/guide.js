@@ -901,7 +901,7 @@ export function guide(ui) {
         .join('') +
       '</div>' +
       p(
-        'Tasten 1–9 wechseln die Ansicht. Mit 0 fliegst du auf deinem Drachen. Bis 25 km ist es ein Probeflug, danach sammelst du Flugmeter und Gold. B öffnet dein Stadtviertel. Mit Z liest du die Stadtzeitung und mit K öffnest du den Atlas. Mit P öffnest du die Sternenpost. In 3D mit WASD gehen, mit der Maus ziehen, einen Wegpunkt anklicken und mit E Gebäude betreten. Mit Q wechselst du den Raum. Die freie Erkundung erzeugt keine Trainingsmeter.',
+        'Tasten 1–9 wechseln die Ansicht. Mit 0 fliegst du auf deinem Drachen. Bis 25 km ist es ein Probeflug, danach sammelst du Flugmeter und Gold. B öffnet dein Stadtviertel. Mit Z liest du die Stadtzeitung und mit K öffnest du den Atlas. Mit P öffnest du die Sternenpost. In 3D gehst du mit WASD oder klickst auf einen Weg. Ziehen dreht und neigt die Kamera. Mit dem Mausrad zoomst du. V wechselt draußen zwischen Übersicht und Ego-Ansicht. Mit E betrittst du Gebäude und verlässt sie wieder. Mit Q wechselst du den Raum. Die freie Erkundung erzeugt keine Trainingsmeter.',
       ) +
       '<div class="range">' +
       select('Grafik', ['Sparsam', 'Mittel', 'Hoch', 'Ultra'], v.quality, 'quality', (i) => {

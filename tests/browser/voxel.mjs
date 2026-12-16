@@ -41,7 +41,7 @@ try {
     const [city, crowded, legacy] = JSON.parse(cards).map(visitorWorld)
     const canvas = document.getElementById('view')
     const tip = document.createElement('span')
-    const world = createWorld(canvas, tip, null)
+    const world = createWorld(canvas, tip, null, source.style)
     const gl = canvas.getContext('webgl2')
     const state = { city, climate: { season: 1, phase: 2, weather: 0 }, speed: 0, demo: false }
     function frame(t = 1) {
@@ -53,6 +53,23 @@ try {
     const diff = (a, b) => a.reduce((n, value, i) => n + (value !== b[i]), 0)
     const first = frame()
     const repeat = diff(first, frame())
+    const modes = [world.overhead()]
+    source.style.Jacke = 3
+    const visitor = diff(first, frame())
+    source.style.Jacke = 0
+    world.zoom(1.3)
+    const zoomed = frame()
+    const zoom = diff(first, zoomed)
+    world.keyEvent({ key: 'v' }, true)
+    modes.push(world.overhead())
+    const ego = diff(zoomed, frame())
+    world.keyEvent({ key: 'v', repeat: true }, true)
+    modes.push(world.overhead())
+    world.keyEvent({ key: 'v' }, false)
+    world.keyEvent({ key: 'v' }, true)
+    modes.push(world.overhead())
+    const restored = diff(zoomed, frame())
+    world.zoom(1 / 1.3)
     city.style.Hut = 2
     const hat = diff(first, frame())
     city.style.Hut = 1
@@ -78,6 +95,11 @@ try {
     local.draw(1, state)
     local.enter(0)
     local.draw(2, state)
+    modes.push(local.overhead())
+    local.keyEvent({ key: 'v' }, true)
+    local.keyEvent({ key: 'e' }, true)
+    local.draw(3, state)
+    modes.push(local.overhead())
     local.reset()
     local.dispose()
     window.openVisit = (index) => {
@@ -95,6 +117,11 @@ try {
     }
     return {
       repeat,
+      modes,
+      visitor,
+      zoom,
+      ego,
+      restored,
       hat,
       suit,
       garden,
@@ -108,10 +135,12 @@ try {
   })
   assert.equal(result.error, 0)
   assert.equal(result.repeat, 0)
+  assert.deepEqual(result.modes, [true, false, false, true, false, true])
+  assert.equal(result.restored, 0)
   assert.equal(result.legacyHat, 0)
   assert.equal(result.unchanged, true)
   assert.ok(result.colors > 50)
-  for (const key of ['hat', 'suit', 'garden', 'turn', 'fallback'])
+  for (const key of ['visitor', 'zoom', 'ego', 'hat', 'suit', 'garden', 'turn', 'fallback'])
     assert.ok(result[key] > 0, JSON.stringify(result))
   for (const index of [0, 1, 2]) {
     await page.evaluate((n) => window.openVisit(n), index)
@@ -119,6 +148,11 @@ try {
     await page.waitForFunction(
       () => document.querySelector('#world8')?.width > 300 && !document.querySelector('#world8').hidden,
     )
+    await page.locator('#plus8').click()
+    await page.keyboard.press('v')
+    assert.ok(await page.locator('#minus8').isHidden())
+    await page.keyboard.press('v')
+    await page.locator('#minus8').click()
     await page.keyboard.press('ArrowLeft')
     await page.locator('#map8').click()
     assert.ok(await page.locator('#plan8').isVisible())
