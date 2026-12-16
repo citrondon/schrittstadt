@@ -1,0 +1,507 @@
+#view,
+#voxel {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  z-index: -1;
+  touch-action: none;
+}
+#voxel {
+  cursor: crosshair;
+}
+#view {
+  cursor: pointer;
+}
+#dock,
+.cameraDock {
+  position: absolute;
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  bottom: 2.6%;
+  z-index: 1;
+}
+#dock {
+  left: var(--pad);
+}
+.cameraDock {
+  right: var(--pad);
+  flex-direction: column;
+  align-items: end;
+}
+#trip,
+#camName,
+#tip,
+#lab {
+  background: #121730ee;
+  border: 2px solid #676591;
+  box-shadow: 0 3px #11112a;
+  border-radius: 7px;
+  padding: 8px 13px;
+  color: #ffefc1;
+  font: 400 clamp(19px, 1.9vw, 34px) / 1 Jersey;
+}
+#camName:before {
+  content: '◈  ';
+  color: var(--aqua);
+}
+#camName:after {
+  content: '  ▴';
+  color: var(--yellow);
+}
+#tip {
+  font: 600 13px Space;
+  color: #ccdef4;
+}
+#trip {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 7px 12px 8px 4px;
+  max-width: 28vw;
+}
+#tripIcon {
+  width: clamp(34px, 4vw, 70px);
+  image-rendering: pixelated;
+}
+#trip > span {
+  display: grid;
+  min-width: 106px;
+  gap: 3px;
+}
+#trip b {
+  font-weight: 400;
+}
+#trip small {
+  color: #d5d9ff;
+  font: 600 clamp(11px, 0.96vw, 17px) / 1.1 Space;
+}
+#trip .track {
+  height: 6px;
+  margin: 2px 0 0;
+  background: #45446b;
+}
+#tripBar {
+  display: block;
+  height: 100%;
+  background: #79edcc;
+}
+#lab {
+  color: #191436;
+  background: var(--yellow);
+  border-color: #ffe6a0;
+}
+#quip {
+  position: absolute;
+  bottom: 38%;
+  left: 62%;
+  background: #fff5da;
+  border: 2px solid #241935;
+  box-shadow: 0 3px #241935;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: #382342;
+  font: 400 clamp(17px, 1.7vw, 32px) / 1 Jersey;
+  pointer-events: none;
+}
+#quip:before {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 8px;
+  border: 4px solid transparent;
+  border-top: 5px solid #fff5da;
+}
+.cinema header,
+.cinema .panel,
+.cinema #dock,
+.cinema #tip,
+.cinema #mode,
+.cinema #message,
+.cinema #you,
+.cinema #quip,
+.cinema footer {
+  display: none;
+}
+.cinema main {
+  grid-template-rows: 1fr;
+}
+.cinema #camName {
+  opacity: 0.55;
+}
+.cinema #camName:hover {
+  opacity: 1;
+}
+.book .illustration {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  background: #161836;
+  border: 2px solid #393f67;
+  border-radius: 7px;
+  margin: 6px 0;
+}
+.book .interactive {
+  cursor: crosshair;
+}
+.book .zoo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(111px, 1fr));
+  gap: 7px;
+}
+.book .zoo button {
+  font-size: 13px;
+  padding: 6px;
+}
+.book .zoo button:disabled canvas {
+  filter: grayscale(0.85);
+  opacity: 0.65;
+}
+.book .zoo button:disabled {
+  opacity: 0.8;
+}
+.book .egg canvas {
+  max-width: 155px;
+}
+.book label {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0;
+  font-size: 14px;
+  color: #b8c2e0;
+  max-width: 100%;
+}
+.book .columns > * {
+  min-width: 0;
+}
+.book #vbpm,
+.book #vstep,
+.book #km {
+  width: 100px;
+}
+.book #content > .inline {
+  margin: 8px 0;
+}
+.book .gallery .card {
+  overflow: hidden;
+}
+.book .inline span {
+  font-size: 14px;
+  color: var(--aqua);
+}
+.book .inline {
+  row-gap: 7px;
+}
+.book select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+@media (max-width: 980px) {
+  #trip {
+    max-width: 35vw;
+  }
+  #dock,
+  .cameraDock {
+    bottom: 1.6%;
+  }
+  #lab {
+    padding: 7px 5px;
+  }
+  #tip {
+    font-size: 11px;
+    max-width: 33vw;
+  }
+}
+@media (max-width: 680px) {
+  #dock {
+    flex-direction: column-reverse;
+    align-items: start;
+  }
+  #trip {
+    max-width: 42vw;
+    padding: 4px;
+    font-size: 17px;
+  }
+  #tripIcon {
+    width: 24px;
+  }
+  #trip > span {
+    min-width: 0;
+  }
+  #trip small {
+    font-size: 10px;
+  }
+  #quip {
+    max-width: 33%;
+    bottom: 32%;
+  }
+  #lab,
+  #camName {
+    font-size: 16px;
+    padding: 5px 8px;
+  }
+  #tip {
+    font-size: 10px;
+    max-width: 34vw;
+  }
+}
+@media (max-height: 570px) {
+  #quip,
+  #tripIcon {
+    display: none;
+  }
+  #trip {
+    font-size: 16px;
+    padding: 4px;
+  }
+  #trip .track {
+    display: none;
+  }
+  #tip {
+    max-width: 23vw;
+  }
+}
+
+#arcade {
+  position: absolute;
+  left: 50%;
+  top: 29%;
+  transform: translateX(-50%);
+  width: min(36vw, 500px);
+  image-rendering: pixelated;
+  border: 3px solid #131830;
+  border-radius: 8px;
+  box-shadow: 0 3px #312c51;
+}
+@media (max-width: 680px) {
+  #arcade {
+    width: 72vw;
+    top: 30%;
+  }
+}
+@media (max-height: 560px) {
+  #arcade {
+    display: none;
+  }
+}
+.book .postnav {
+  margin-bottom: 14px;
+}
+.book .postnav span {
+  color: #ffda7a;
+  margin-left: auto;
+}
+.book .postInfo {
+  padding: 15px;
+  background: #161833;
+  border: 1px solid #494775;
+  border-radius: 10px;
+}
+.book .postInfo h3 {
+  margin: 6px 0;
+  font-size: 34px;
+}
+.book .postInfo small {
+  color: #91e7dd;
+  letter-spacing: 1.4px;
+}
+.book .paper {
+  background: #fff0cc;
+  border: 5px solid #edc78d;
+  border-radius: 7px;
+  padding: 10px 15px 20px;
+  color: #422e4e;
+}
+.book .paper h3,
+.book .paper p {
+  color: #352346;
+}
+.book .paper small,
+.book .paper strong {
+  color: #994332;
+}
+.book .paper p {
+  line-height: 1.55;
+}
+.book .paper .illustration {
+  margin-bottom: 14px;
+  border: none;
+}
+.book .postlist {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+}
+.book .postlist button {
+  text-align: left;
+}
+.book .postnav + .columns > div {
+  min-width: 0;
+}
+.book .choices .card {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: #161832;
+  border-radius: 10px;
+}
+@media (max-width: 680px) {
+  .book .postnav button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lifeSheet {
+  padding: 16px;
+  border: 2px solid #414a72;
+  border-radius: 10px;
+  background: #161c38;
+  overflow-wrap: anywhere;
+}
+.lifeSheet > span,
+.profile span,
+.memory small {
+  color: #8ce4d9;
+  font-size: 13px;
+}
+.book .lifeSheet h3 {
+  margin: 8px 0;
+}
+.book .profile canvas {
+  width: 85px;
+}
+.book .lifeSheet .inline {
+  margin: 10px 0;
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.book .faces button {
+  padding: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.book .faces canvas {
+  margin: 0 0 6px;
+  background: linear-gradient(#504e83, #302544);
+}
+.memory {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid #41496c;
+  padding: 11px 0;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.gazette {
+  background: #ffedc3;
+  color: #2d2034;
+  box-shadow: inset 0 0 0 4px #d4ae7d;
+  padding: clamp(16px, 3vw, 30px);
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.dateline,
+.stories {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.gazette .dateline,
+.gazette small {
+  color: #943b36;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+.gazette .mast {
+  font: 400 clamp(31px, 6.6vw, 76px) / 1 Jersey;
+  text-align: center;
+  border-top: 2px solid;
+  border-bottom: 5px double;
+  margin-top: 8px;
+  padding: 8px 0 12px;
+}
+.gazette section {
+  padding: 14px 0;
+  border-bottom: 1px solid #98715e;
+}
+.book .gazette h3 {
+  font-size: clamp(24px, 3vw, 38px);
+  color: #32223a;
+  margin: 5px 0;
+}
+.gazette .stories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0 20px;
+}
+.book .gazette p {
+  color: #3a2a3d;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.ageList {
+  display: grid;
+  gap: 6px;
+}
+.ageList button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .book .faces button {
+    font-size: 12px;
+  }
+}
+#paper {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff1c7;
+  background: #161930ed;
+  border: 2px solid #676591;
+  border-radius: 7px;
+  box-shadow: 0 3px #11112a;
+  padding: 7px 10px;
+  font: 400 clamp(18px, 1.8vw, 32px) / 1 Jersey;
+}
+#paper:hover {
+  border-color: var(--yellow);
+}
+#paper svg {
+  width: 1.13em;
+}
+@media (max-width: 890px) {
+  #paper span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  #paper {
+    position: absolute;
+    bottom: 0;
+    left: calc(100% + 6px);
+    padding: 7px;
+  }
+}
+@media (max-width: 480px) {
+  #paper {
+    display: none;
+  }
+}

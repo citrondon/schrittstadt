@@ -1,0 +1,102 @@
+#explore7,
+#placeAction {
+  border: 2px solid #7092a4;
+  background: #142442ed;
+  color: #8ef2d4;
+  border-radius: 7px;
+  padding: 7px 12px;
+  box-shadow: 0 3px #11112a;
+  font: 400 clamp(18px, 1.8vw, 32px) / 1 Jersey;
+}
+#explore7.urgent,
+#placeAction {
+  color: #211737;
+  background: #ffd461;
+  border-color: #ffe8a6;
+}
+#explore7:hover,
+#placeAction:hover {
+  border-color: white;
+}
+.cinema #explore7,
+.cinema #placeAction {
+  display: none;
+}
+.wardList {
+  display: grid;
+  gap: 8px;
+}
+.book .wardList button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 16px;
+  font: 400 27px/1 Jersey;
+  padding: 12px;
+}
+.wardList button span {
+  font: 600 14px Space;
+  opacity: 0.7;
+}
+.frontier .lifeSheet {
+  overflow-wrap: anywhere;
+}
+.frontier .choices button small {
+  color: inherit;
+  line-height: 1.35;
+}
+.species7 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.species7 > div {
+  background: #161b39;
+  border: 1px solid #4f5279;
+  border-radius: 6px;
+  min-height: 54px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  text-align: center;
+  padding: 5px;
+}
+.species7 .illustration {
+  max-width: 70px;
+  margin: 0;
+  border: 0;
+}
+.frontier .lifeSheet label {
+  margin: 12px 0;
+}
+.frontier #dragonName {
+  width: min(180px, 100%);
+}
+@media (max-width: 680px) {
+  #explore7,
+  #placeAction {
+    font-size: 16px;
+    padding: 5px 8px;
+    max-width: 42vw;
+  }
+  .species7 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .book .wardList button {
+    font-size: 21px;
+    padding: 9px;
+  }
+}
+.inFlight #message {
+  top: 72%;
+  font-size: clamp(16px, 1.8vw, 32px);
+}
+@media (max-width: 680px) {
+  .inFlight #message {
+    top: 66%;
+    font-size: 16px;
+  }
+  .frontier .species7 {
+    margin-bottom: 14px;
+  }
+}

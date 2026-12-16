@@ -1,0 +1,193 @@
+#profile {
+  font: inherit;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+}
+#profile:hover {
+  color: var(--yellow);
+}
+.friendsCard,
+.friendsForm {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.friendsCard {
+  grid-template-columns: minmax(85px, 36%) 1fr;
+  align-items: center;
+  padding: 12px;
+  background: #101431;
+  border: 2px solid #494f7a;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.friendsCard b {
+  font: 400 1.8rem/1 Jersey;
+  color: var(--yellow);
+}
+#portrait {
+  width: 100%;
+  image-rendering: pixelated;
+  max-width: 180px;
+  justify-self: center;
+}
+.friendsForm label {
+  display: grid;
+  gap: 6px;
+  color: var(--aqua);
+  font-size: 0.9rem;
+}
+.friendsForm :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  background: #101431;
+  border: 2px solid #66699a;
+  color: #fff4d6;
+  font: inherit;
+  padding: 10px;
+  border-radius: 6px;
+}
+.friendsForm p {
+  margin: 0;
+}
+.friendsForm p:empty {
+  display: none;
+}
+dialog .action {
+  height: auto;
+  min-height: 2em;
+  padding-block: 0.3em;
+  overflow-wrap: anywhere;
+}
+#guide8 {
+  background: #29254d;
+  color: var(--yellow);
+  border: 2px solid #ffc657;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font: 400 clamp(16px, 1.8vw, 28px) / 1 Jersey;
+}
+.friendsForm a {
+  color: var(--aqua);
+}
+.cinema #guide8 {
+  display: none;
+}
+dialog.friends {
+  width: min(94vw, 560px);
+}
+.friends h2 {
+  font-size: clamp(1.7rem, 6.6vw, 2.4rem);
+  overflow-wrap: anywhere;
+}
+#rail8 {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  border: 2px solid #100f2b;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.ticket8 {
+  background: #fff1c8;
+  color: #352340;
+  padding: 14px 18px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px #c48354;
+}
+.ticket8 p {
+  color: #553851;
+  margin: 0.35em 0;
+}
+.ticket8 strong,
+.score8,
+.friends h3 {
+  font: 400 1.8rem/1 Jersey;
+}
+.ticket8 small {
+  display: inline-block;
+  border-top: 2px dashed #bb906f;
+  width: 100%;
+  padding-top: 8px;
+}
+.score8 {
+  display: block;
+  color: #833652;
+  margin-top: 3px;
+}
+.friends h3 {
+  margin: 0.3em 0;
+  color: var(--yellow);
+}
+#error8 {
+  color: #ffaa95;
+}
+#error8:empty {
+  display: none;
+}
+dialog.visiting {
+  width: min(920px, 96vw);
+}
+.view8 {
+  width: 100%;
+  aspect-ratio: 640/336;
+  display: block;
+  touch-action: none;
+  image-rendering: pixelated;
+  background: #14283e;
+  border-radius: 6px;
+  cursor: grab;
+}
+.visitBar,
+.route8 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.visitBar button {
+  background: #363e73;
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+.visitBar button[aria-pressed='true'] {
+  background: var(--aqua);
+  color: #171838;
+}
+#minus8 {
+  margin-left: auto;
+}
+#status8 {
+  padding-top: 8px;
+  color: var(--yellow);
+  font-size: 0.85rem;
+}
+.route8 {
+  font-size: 0.85rem;
+  justify-content: space-between;
+}
+.route8 b {
+  color: var(--aqua);
+}
+.route8 progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--aqua);
+}
+.route8 small {
+  color: #c6cbea;
+}
+@media (max-width: 500px) {
+  dialog.friends {
+    padding: 14px;
+  }
+  .visitBar button {
+    font-size: 0.8rem;
+    padding: 8px;
+  }
+  .view8 {
+    min-height: 180px;
+  }
+}
