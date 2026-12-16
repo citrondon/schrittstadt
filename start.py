@@ -12,7 +12,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import urllib.request
 import webbrowser
-from bridge import bridge
+from bridge import bridge, profile_dir
+import wizard
 
 
 class Game(SimpleHTTPRequestHandler):
@@ -29,21 +30,32 @@ class Game(SimpleHTTPRequestHandler):
             self.send_error(403)
             return
         try:
-            if self.path == "/watch/start":
-                bridge.start()
-            elif self.path == "/watch/stop":
-                bridge.stop()
-            elif self.path == "/watch/ack":
-                bridge.acknowledge(self.headers.get("X-Archive", ""))
-            elif self.path != "/watch/poll":
+            profile = self.headers.get("X-Profile", "default")
+            profile_dir(profile)
+            if self.path.startswith("/setup/"):
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= 1024 or bridge.current.server:
+                    raise ValueError("Bitte zuerst den Empfang beenden.")
+                body = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(body, dict):
+                    raise ValueError("Ungültige Eingabe.")
+                result = wizard.handle(profile, self.path[7:], body)
+            elif self.path.startswith("/watch/"):
+                result = bridge.request(profile, self.path[7:], self.headers)
+            else:
                 self.send_error(404)
                 return
-            result = bridge.poll(self.headers)
         except FileNotFoundError:
-            result = {"error": "Bitte zuerst die Uhr mit ./uhr.py einrichten."}
+            result = {"error": "Bitte die Uhr zuerst über den Assistenten einrichten."}
+        except (ValueError, subprocess.TimeoutExpired) as error:
+            result = {
+                "error": str(error)
+                if isinstance(error, ValueError)
+                else "Zeitüberschreitung. Uhr und WLAN prüfen."
+            }
         except OSError:
             result = {
-                "error": "Empfänger nicht erreichbar. Rechneradresse mit ./uhr.py aktualisieren."
+                "error": "Empfänger nicht erreichbar. PC-Adresse und WLAN im Assistenten prüfen."
             }
         data = json.dumps(result).encode()
         self.send_response(200)
@@ -62,7 +74,7 @@ def desktop_entry():
     icon = apps / "schrittstadt.png"
     shutil.copyfile(site / "icon.png", icon)
     path = os.environ["APPIMAGE"].replace("%", "%%")
-    if any(c in path for c in '\n\r"\`$\\'):
+    if any(c in path for c in '\n\r"`$\\'):
         return
     entry = apps / "schrittstadt.desktop"
     entry.write_text(
@@ -78,7 +90,7 @@ def desktop_entry():
 
 
 site = Path(__file__).resolve().parent / "dist"
-port = 8731
+port = int(os.environ.get("SCHRITTSTADT_PORT", "8731"))
 url = f"http://127.0.0.1:{port}/"
 parser = argparse.ArgumentParser(description="Schrittstadt lokal starten")
 parser.add_argument("--no-browser", action="store_true")

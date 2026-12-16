@@ -1,3 +1,4 @@
+import { watchWizard } from './wizard.js'
 import { profiles, profilePanel } from './profiles.js'
 import { dragonRank, localAction } from './frontier.js'
 import { catchUp, lineup, lanes, phase, phases } from './universe.js'
@@ -21,7 +22,7 @@ import {
   resultName,
 } from './game.js'
 import { toggleSound, chime, ambient } from './sound.js'
-import { receiver, record, summary, graph } from './watch.js'
+import { receiver as receive, record, summary, graph } from './watch.js'
 import { fresh, migrate, credit, atmosphere, award, finalize, events, gridStats, worlds } from './city.js'
 import { createBook } from './book.js'
 
@@ -78,6 +79,7 @@ let listening = false,
   connecting = false
 const registry = profiles(localStorage)
 const profile = registry.current
+const receiver = (cmd, m = '', v = false, h = {}) => receive(cmd, m, v, { 'X-Profile': profile.id, ...h })
 let stride = Number(localStorage.getItem(registry.strideKey)) || 70
 let weight = null
 let city = fresh(),
@@ -1078,14 +1080,17 @@ function showWatch() {
     : ''
   show(
     'Pixel Watch',
-    '<p>Installiere die Uhren-App einmal mit <code>./uhr.py</code>. Für den Abgleich verbindest du Uhr und PC mit demselben Heimnetz. Aktiviere hier den Empfang und öffne die App auf der Uhr. Offline-Runden werden automatisch übertragen. Tippe oben auf deinen Hamster zum Streicheln und Füttern. Pro 100 Schritte einer Runde gibt es einen Fund, alle 500 Schritte ein Sternriff. Nach dem Abgleich findest du es im Atlas (K).</p>' +
+    '<p>Uhr und PC ins gleiche WLAN bringen. Empfang einschalten, dann auf der Uhr „Starten“ antippen. Beim ersten Mal Bewegung und Puls erlauben.</p>' +
       '<label class="row">Schrittlänge in cm<input id="stride" type="number" min="20" max="160" step="0.1" value="' +
       stride +
       '"></label>' +
       '<label class="row">Gewicht in kg für Aktiv-kcal<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="optional"></label>' +
       calibration +
       '<p>Tempo und Strecke werden geschätzt. Puls und Schritte werden mit deiner Runde in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
-    [['Empfang aktivieren', connectWatch, 'primary']],
+    [
+      ['Empfang aktivieren', connectWatch, 'primary'],
+      ['Uhr einrichten & prüfen', () => watchWizard(ui, profile, showWatch)],
+    ],
   )
   if (steps)
     get('actual').oninput = () => {
