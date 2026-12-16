@@ -42,7 +42,7 @@ export function cardFor(c, profile, run) {
     const points = run.changes.map((p) => [p.at, p.meters, p.speed])
     const last = sample(run)
     if (points.at(-1)[0] !== run.elapsed) points.push([run.elapsed, last.meters, last.speed])
-    card.ghost = { steps: !!run.watch && !run.watch.manual, points }
+    card.ghost = { sampled: !!run.watch && !run.watch.manual, points }
   }
   validateCard(card)
   if (new TextEncoder().encode(JSON.stringify(card)).length > maxCardBytes)
@@ -96,10 +96,10 @@ export function validateCard(card) {
     }
   }
   if (card.ghost !== null) {
-    fields(card.ghost, 'steps points')
-    const { steps, points } = card.ghost
+    fields(card.ghost, 'sampled points')
+    const { sampled, points } = card.ghost
     assert(
-      typeof steps === 'boolean' && Array.isArray(points) && points.length >= 2 && points.length <= 100001,
+      typeof sampled === 'boolean' && Array.isArray(points) && points.length >= 2 && points.length <= 100001,
     )
     let time = -1,
       distance = 0,
@@ -108,14 +108,10 @@ export function validateCard(card) {
       assert(Array.isArray(point) && point.length === 3)
       const [t, m, speed] = point
       assert(
-        decimal(t, 604800000) &&
-          decimal(m, 8000000) &&
-          decimal(speed, 10000000) &&
-          t >= time &&
-          m >= distance,
+        decimal(t, 604800000) && decimal(m, 8000000) && decimal(speed, 3600) && t >= time && m >= distance,
       )
       if (time < 0) assert(t === 0 && m === 0)
-      else if (!steps) assert(speed <= 6 && Math.abs(m - distance - ((t - time) * pace) / 3600) < 0.001)
+      else if (!sampled) assert(speed <= 6 && Math.abs(m - distance - ((t - time) * pace) / 3600) < 0.001)
       time = t
       distance = m
       pace = speed
@@ -133,12 +129,12 @@ export function importCard(c, p, card) {
 }
 export function partnerRace(card) {
   if (!card?.ghost) return { title: 'Freies Gehen' }
-  const { points, steps } = card.ghost
+  const { points, sampled } = card.ghost
   return {
     title: card.player,
     ghost: {
       elapsed: points.at(-1)[0],
-      sampled: steps,
+      sampled,
       changes: points.map(([at, meters, speed]) => ({ at, meters, speed, moving: 0 })),
     },
   }

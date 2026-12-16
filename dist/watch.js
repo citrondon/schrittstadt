@@ -1,15 +1,18 @@
 export async function receiver(command, milestone = '', vibrate = false, more = {}) {
-  const response = await fetch('/watch/' + command, {
-    method: 'POST',
-    headers: {
-      'X-Schrittstadt': 'watch',
-      ...more,
-      'X-Milestone': encodeURIComponent(milestone),
-      'X-Vibrate': vibrate ? '1' : '0',
+  const response = await fetch(
+    (more['X-Profile'] && more['X-Profile'] !== 'default' ? '/watch-v2/' : '/watch/') + command,
+    {
+      method: 'POST',
+      headers: {
+        'X-Schrittstadt': 'watch',
+        ...more,
+        'X-Milestone': encodeURIComponent(milestone),
+        'X-Vibrate': vibrate ? '1' : '0',
+      },
+      signal: AbortSignal.timeout(4500),
     },
-    signal: AbortSignal.timeout(4500),
-  })
-  if (!response.ok) throw new Error('Bitte Schrittstadt über ./start.py neu starten.')
+  )
+  if (!response.ok) throw new Error('Bitte Schrittstadt nach dem Training neu starten.')
   const state = await response.json()
   if (state.error) throw new Error(state.error)
   return state

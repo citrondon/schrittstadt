@@ -3,6 +3,8 @@
 
 import argparse
 import functools
+import io
+from urllib.parse import urlsplit
 import json
 import os
 import sys
@@ -12,11 +14,36 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import urllib.request
 import webbrowser
-from bridge import bridge, profile_dir
+from bridge import bridge, profile_dir, DATA
+from updates import Updates, LIMIT
 import wizard
 
 
 class Game(SimpleHTTPRequestHandler):
+    def guess_type(self, path):
+        if str(path).endswith(".js"):
+            return "text/javascript"
+        return super().guess_type(path)
+
+    def send_head(self):
+        files, pending = updates.assets()
+        if files is None:
+            return super().send_head()
+        name = urlsplit(self.path).path.removeprefix("/") or "index.html"
+        if name not in files:
+            self.send_error(404)
+            return
+        data = files[name]
+        if name == "index.html" and pending:
+            # The watchdog survives a parse error in the new application.
+            script = f'<script>window.updateTicket="{pending}";window.updateTimer=setTimeout(()=>location.reload(),48000)</script>'
+            data = data.replace(b"<head>", b"<head>" + script.encode(), 1)
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(name))
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        return io.BytesIO(data)
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -32,7 +59,23 @@ class Game(SimpleHTTPRequestHandler):
         try:
             profile = self.headers.get("X-Profile", "default")
             profile_dir(profile)
-            if self.path.startswith("/setup/"):
+            if self.path.startswith("/updates/"):
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= LIMIT:
+                    raise ValueError("Die Updatedatei ist zu groß.")
+                command = self.path[9:]
+                if command == "apply" and bridge.current.server:
+                    raise ValueError("Bitte zuerst den Empfang beenden.")
+                result = updates.request(
+                    command,
+                    self.rfile.read(length),
+                    self.headers.get("X-Confirmation", ""),
+                )
+            elif self.path == "/quit":
+                if bridge.current.server:
+                    raise ValueError("Bitte zuerst den Empfang beenden.")
+                result = {"ok": True}
+            elif self.path.startswith("/setup/"):
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 <= length <= 1024 or bridge.current.server:
                     raise ValueError("Bitte zuerst den Empfang beenden.")
@@ -40,8 +83,10 @@ class Game(SimpleHTTPRequestHandler):
                 if not isinstance(body, dict):
                     raise ValueError("Ungültige Eingabe.")
                 result = wizard.handle(profile, self.path[7:], body)
-            elif self.path.startswith("/watch/"):
-                result = bridge.request(profile, self.path[7:], self.headers)
+            elif self.path.startswith(("/watch/", "/watch-v2/")):
+                result = bridge.request(
+                    profile, self.path.split("/", 2)[2], self.headers
+                )
             else:
                 self.send_error(404)
                 return
@@ -63,6 +108,8 @@ class Game(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+        if self.path == "/quit" and result.get("ok"):
+            self.server.shutdown()
 
 
 def desktop_entry():
@@ -78,7 +125,7 @@ def desktop_entry():
         return
     entry = apps / "schrittstadt.desktop"
     entry.write_text(
-        f'[Desktop Entry]\nType=Application\nName=Schrittstadt\nExec="{path}"\nIcon={icon}\nCategories=Game;SportsGame;\n'
+        f'[Desktop Entry]\nType=Application\nName=Schrittstadt\nExec="{path}" --appimage-extract-and-run\nIcon={icon}\nCategories=Game;SportsGame;\n'
     )
     entry.chmod(0o755)
     if shutil.which("xdg-user-dir"):
@@ -116,6 +163,7 @@ except OSError:
     if not options.no_browser:
         webbrowser.open(url)
 else:
+    updates = Updates(DATA / "updates")
     with server:
         print(f"Schrittstadt läuft auf {url}  •  Beenden mit Strg+C", flush=True)
         if not options.no_browser:

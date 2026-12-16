@@ -1,3 +1,4 @@
+import { updatePanel, confirmUpdate } from './updates.js'
 import { visit, routeDetails } from './visits.js'
 import { station } from './station.js'
 import { partnerRace } from './exchange.js'
@@ -690,6 +691,32 @@ function openProfiles() {
 get('profile').onclick = openProfiles
 const tour = tutorial(ui, registry)
 get('guide8').onclick = () => tour.open()
+async function exclusive(work, fail) {
+  if (busy() || demo) return
+  ready = false
+  setButtons()
+  try {
+    await db.save(null, city)
+    await work()
+  } catch (e) {
+    ready = true
+    setButtons()
+    fail(e)
+  }
+}
+function quitGame() {
+  exclusive(
+    async () => {
+      const reply = await fetch('/quit', { method: 'POST', headers: { 'X-Schrittstadt': 'watch' } })
+      if (!reply.ok || !(await reply.json()).ok) throw Error('Bitte den Starter direkt beenden.')
+      show('Bis bald!', '<p>Spiel gespeichert. Schrittstadt ist beendet. Du kannst diesen Tab schließen.</p>')
+      dialog.querySelector('.close').hidden = true
+      dialog.oncancel = (e) => e.preventDefault()
+      dialog.onclick = null
+    },
+    (e) => notify(e.message),
+  )
+}
 function showMenu() {
   show(
     'Spielmenü',
@@ -708,6 +735,7 @@ function showMenu() {
         ? [
             ['Spielerprofile · ' + profile.player, openProfiles],
             ['Rundgang', () => tour.open()],
+            ['Offline-Updates', () => updatePanel(ui, registry, db, download, exclusive)],
           ]
         : []),
       ...(!demo ? [['Freundschaftsbahnhof · F8', openStation]] : []),
@@ -723,6 +751,7 @@ function showMenu() {
       ['Dorfausbau', showGoals],
       ['Statistik', showStats],
       ['Pixel Watch', showWatch],
+      ...(!busy() && !demo ? [['Spiel speichern & schließen', quitGame]] : []),
       [
         run ? (demo ? 'Demo verlassen' : 'Runde beenden') : listening ? 'Empfang beenden' : 'Demo spielen',
         secondary,
@@ -1062,6 +1091,7 @@ async function init() {
     lastUpdate = performance.now()
     setButtons()
     updateHud()
+    await confirmUpdate(notify)
   } catch {
     notify('Lokaler Speicher nicht verfügbar. Bitte Browser-Einstellungen prüfen.', 0)
   }

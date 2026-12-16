@@ -1,0 +1,92 @@
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+import updates
+
+spec = importlib.util.spec_from_file_location(
+    "sign_update", Path(__file__).resolve().parents[1] / "packaging/sign_update.py"
+)
+signer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(signer)
+
+
+class OfflineUpdates(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.src = self.root / "dist"
+        self.src.mkdir()
+        for name, value in [
+            ("index.html", "<head></head>"),
+            ("app.js", "start()"),
+            ("style.css", "body{}"),
+        ]:
+            (self.src / name).write_text(value)
+        self.key = Ed25519PrivateKey.generate()
+        self.pub = self.key.public_key().public_bytes_raw()
+        self.manager = self.restart()
+        timer = patch("updates.threading.Timer")
+        self.addCleanup(timer.stop)
+        self.timer = timer.start()
+
+    def restart(self):
+        return updates.Updates(self.root, self.pub)
+
+    def package(self, ver="8.5.1", platform=updates.PLATFORM):
+        return signer.bundle(self.src, ver, platform, self.key)
+
+    def install(self, ver="8.5.1"):
+        data = self.package(ver)
+        digest = self.manager.request("check", data)["digest"]
+        self.manager.request("apply", data, digest)
+        return digest
+
+    def test_validate_before_switch(self):
+        valid = self.package()
+        for bad in [
+            valid[:-1],
+            valid[:-1] + bytes([valid[-1] ^ 1]),
+            self.package("8.5.0"),
+            self.package("8.4.99"),
+            self.package(platform="other"),
+            b"{}",
+            self.package("8.6"),
+        ]:
+            with self.assertRaises(ValueError):
+                self.manager.request("check", bad)
+        with self.assertRaises(ValueError):
+            self.manager.request("apply", valid, "wrong")
+        self.assertIsNone(self.manager.assets()[0])
+        (self.src / "bad.exe").write_text("x")
+        with self.assertRaises(ValueError):
+            self.manager.request("check", self.package())
+
+    def test_confirm_then_failure_reverts_to_previous_even_after_restart(self):
+        digest = self.install()
+        self.assertEqual(self.restart().current, updates.BASE)
+        self.assertEqual(self.manager.assets()[0]["app.js"], b"start()")
+        with self.assertRaises(ValueError):
+            self.manager.request("confirm", confirmation="wrong")
+        self.manager.request("confirm", confirmation=digest)
+        self.manager.rollback(digest)
+        self.manager = self.restart()
+        self.assertEqual(self.manager.current, "8.5.1")
+        self.install("8.6.0")
+        self.assertEqual(self.restart().current, "8.5.1")
+        args, kw = self.timer.call_args
+        args[1](*kw["args"])
+        self.assertEqual(self.manager.current, "8.5.1")
+        self.assertEqual(self.manager.pending, "")
+        self.assertEqual(self.restart().current, "8.5.1")
+
+    def test_tampering_on_disk_falls_back_to_bundled_game(self):
+        digest = self.install()
+        self.manager.request("confirm", confirmation=digest)
+        (self.manager.root / (digest + ".ssupdate")).write_bytes(b"changed")
+        self.assertEqual(self.restart().current, updates.BASE)

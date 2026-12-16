@@ -19,7 +19,10 @@ class SetupTests(unittest.TestCase):
                 r.request("default", "start", {})
                 with self.assertRaises(ValueError):
                     r.request(other, "poll", {})
+                listener = r.current.server
                 r.request("default", "stop", {})
+                self.assertEqual(listener.socket.fileno(), -1)
+                self.assertFalse(r.current.worker.is_alive())
                 self.assertEqual(r.request(other, "start", {})["sample"], None)
                 r.request(other, "stop", {})
             with self.assertRaises(ValueError):
@@ -41,3 +44,44 @@ class SetupTests(unittest.TestCase):
                 other, "pair", dict(address="192.168.0.3:1234", code="000001")
             )
             call.assert_called_once_with("pair", "192.168.0.3:1234", secret="000001\n")
+
+    def test_device_ownership_and_private_provisioning(self):
+        device = "192.168.9.4:44129"
+        identity = "aaaaaaaaaaaaaaaa"
+        installs = []
+
+        def fake_adb(*args, **kw):
+            if args[0] == "connect":
+                return "connected"
+            if "features" in args:
+                return "feature:android.hardware.type.watch"
+            if "android_id" in args:
+                return identity
+            if "install" in args:
+                installs.append(args)
+                return "Success"
+            if args[-1] == "sh":
+                self.assertIn("--es token ", kw["secret"])
+                self.assertNotIn("--es", args)
+                return "Status: ok"
+            raise AssertionError(args)
+
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(bridge, "DATA", Path(d)),
+            patch.object(wizard, "DATA", Path(d)),
+            patch.object(wizard, "adb", side_effect=fake_adb),
+            patch.object(wizard, "address_for", return_value="192.168.9.2"),
+        ):
+            wizard.install("default", device)
+            with self.assertRaises(ValueError):
+                wizard.install(other, device)
+            identity = "bbbbbbbbbbbbbbbb"
+            with self.assertRaises(ValueError):
+                wizard.install("default", device)
+            wizard.install(other, device)
+            self.assertEqual(len(installs), 2)
+            self.assertNotEqual(
+                (bridge.profile_dir(other) / "watch.token").read_bytes(),
+                (bridge.profile_dir("default") / "watch.token").read_bytes(),
+            )

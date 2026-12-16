@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 import re
 import secrets
-import socket
 import ssl
 import datetime as dt
 from cryptography import x509
@@ -218,10 +217,13 @@ class Bridge:
             server.bridge = self
             server.context = context
             self.server = server
-            threading.Thread(target=self.serve, args=(server,), daemon=True).start()
+            self.worker = threading.Thread(
+                target=self.serve, args=(server,), daemon=True
+            )
+            self.worker.start()
 
     def serve(self, server):
-        server.timeout = 1
+        server.timeout = 0.25
         try:
             while self.server is server and time.monotonic() - self.last_poll < 90:
                 server.handle_request()
@@ -234,11 +236,13 @@ class Bridge:
 
     def stop(self):
         with self.lock:
-            if self.server:
-                # Wake the worker's pending accept before a new round rebinds the port.
-                self.server.socket.shutdown(socket.SHUT_RDWR)
+            worker = self.worker if self.server else None
             self.server = self.latest = None
             self.pending.clear()
+        # Windows cannot shutdown() a listening socket. Let handle_request time
+        # out and the worker close the listener before another profile binds.
+        if worker:
+            worker.join()
 
     def accept(self, packet):
         with self.lock:

@@ -239,7 +239,7 @@ def handle(profile, command, data):
             test = bridge.Bridge()
             test.start(profile)
             try:
-                response = adb(
+                adb(
                     "-s",
                     device,
                     "shell",

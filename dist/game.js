@@ -171,6 +171,10 @@ export async function openSave(profile = 'default') {
     })
   }
   return {
+    close: () => db.close(),
+    snapshot: (data) => transaction('readwrite', (_, current) => [current.put(data, 'before-update')]),
+    snapshotRead: async () =>
+      (await transaction('readonly', (_, current) => [current.get('before-update')]))[0],
     read: () =>
       transaction('readonly', (rounds, current) => [rounds.getAll(), current.get(1), current.get(2)]),
     migrate: (prior, city) =>

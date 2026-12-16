@@ -1,6 +1,5 @@
 """Run from the checkout root with the release dependencies installed."""
 
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +14,7 @@ def run(*args, **kwargs):
 
 def build():
     build = Path("build")
-    output = build / "out"
+    output = build / ("out" if sys.platform == "win32" else "linux-out")
     release = Path("release")
     release.mkdir(exist_ok=True)
     windows = sys.platform == "win32"
@@ -68,7 +67,6 @@ def build():
     ):
         raise ValueError("AppImage runtime checksum mismatch")
     app = release / "Schrittstadt-x86_64.AppImage"
-    app.write_bytes(data)
     run(
         "mksquashfs",
         root,
@@ -81,7 +79,11 @@ def build():
         "-no-progress",
         "-all-root",
     )
+    # -noappend recreates the target, including the reserved runtime prefix.
+    with app.open("r+b") as output_file:
+        output_file.write(data)
     app.chmod(0o755)
+    shutil.copy("packaging/Schrittstadt-Linux.sh", release)
 
 
 if __name__ == "__main__":
