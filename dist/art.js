@@ -1,5 +1,5 @@
 import { paints, crest } from './heraldry.js'
-import { swatches } from './looks.js'
+import { swatches, hamsterCostume, hamsterFur, hamsterRim } from './looks.js'
 import { box, oval, line, ctx, glow, gradient, random, use, pine } from './scenery.js'
 import { worlds, items, tier } from './city.js'
 const ink = '#160f30',
@@ -9,9 +9,9 @@ export function hamster(x, y, t, state) {
   const { speed, celebrate, coffee, city } = state
   const look = city.style
   // Only the automatic costume inherits clothes from the current level.
-  const costume = look.Kostüm || (rank === 7 ? 1 : rank === 9 ? 3 : 0)
+  const costume = hamsterCostume(look, rank)
   const hat = look.Mütze === 1 || look.Mütze === 2
-  const rim = look.Laufrad ? swatches.Laufrad[look.Laufrad] : rank > 0 ? '#84c2de' : '#df8c4c'
+  const rim = hamsterRim(look, rank)
   const spin = state.stridePhase
   oval(x, y + 1, 19, 3, '#15183488')
   box(x - 14, y - 4, 28, 5, ink)
@@ -47,17 +47,7 @@ export function hamster(x, y, t, state) {
   const jump = celebrate ? Math.abs(Math.sin(t * 8)) * 5 : speed ? Math.sin(spin * 2) * 1.5 : 0
   const sy = y - 13 - Math.round(jump)
   oval(x - 2, sy, 9, 6, ink)
-  oval(
-    x - 2,
-    sy,
-    8,
-    5,
-    look.Fell
-      ? ['', '#373044', '#d4e5fc', '#884034', '#b99066', '#68768d', '#63322a', '#e98364'][look.Fell]
-      : rank >= 8
-        ? '#96bfea'
-        : '#dc7a3d',
-  )
+  oval(x - 2, sy, 8, 5, hamsterFur(look, rank))
   for (const dx of [-5, 4]) {
     const ear = sy - 8
     oval(x + dx, ear, 3, 3, ink)

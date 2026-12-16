@@ -1,4 +1,5 @@
-import { swatches } from './looks.js'
+import { hostModel, hamsterModel, gardenModel } from './voxelLooks.js'
+import { hamsterRim } from './looks.js'
 import { paints, signboard, flag } from './heraldry.js'
 import { buildDistrict, ferris } from './district.js'
 import { destinations } from './frontier.js'
@@ -6,7 +7,7 @@ import { pname } from './life.js'
 import * as T from './vendor/three.module.min.js'
 import { xy, point, size, rooms, shades, furniture } from './journey.js'
 import { adjacent, path, trainAt } from './rail.js'
-import { items, worlds, available } from './city.js'
+import { items, worlds, available, tier } from './city.js'
 const biomes = [
   ['#76ae57', '#368261', '#7ac7ed', '#6794ac'],
   ['#507e3d', '#195d48', '#7bcdb5', '#476a69'],
@@ -66,8 +67,12 @@ export function createWorld(canvas, tip, activity) {
     }
     const mesh = pool[index]
     mesh.count = list.length
-    list.forEach(([x, y, z, w, h, d, c], i) => {
-      matrix.makeScale(w, h, d)
+    list.forEach(([x, y, z, w, h, d, c, cos, sin], i) => {
+      if (cos === undefined || cos === 1) matrix.makeScale(w, h, d)
+      else {
+        // Y rotation multiplied by the local box scale, reusing the instancing matrix.
+        matrix.set(w * cos, 0, d * sin, 0, 0, h, 0, 0, -w * sin, 0, d * cos, 0, 0, 0, 0, 1)
+      }
       matrix.setPosition(x, y + h / 2, z)
       mesh.setMatrixAt(i, matrix)
       mesh.setColorAt(i, col.set(c))
@@ -98,8 +103,15 @@ export function createWorld(canvas, tip, activity) {
     near = -1,
     focus = null
   const wheels = []
+  const floors = new Map()
+  function paving(u, v, height, color) {
+    box(u, 0, v, 1, height, 1, color)
+    floors.set(point(u, v), height)
+  }
+  const floorAt = (u, v) => floors.get(key(u, v)) ?? 0
   const actionButton = document.getElementById('placeAction')
-  let district = -1,
+  let hostSpot,
+    district = -1,
     guest = 0,
     rideStart = -1,
     closeFriend = -1,
@@ -111,6 +123,30 @@ export function createWorld(canvas, tip, activity) {
     room >= 0
       ? k % 64 >= 0 && k % 64 < 10 && Math.floor(k / 64) >= 0 && Math.floor(k / 64) < 7 && !blocked.has(k)
       : available(c, k) && !blocked.has(k)
+  function fits(u, v, radius) {
+    return (
+      free(key(u - radius, v - radius)) &&
+      free(key(u + radius, v - radius)) &&
+      free(key(u - radius, v + radius)) &&
+      free(key(u + radius, v + radius))
+    )
+  }
+  function greetingSpot() {
+    const spots = [
+      [31.66, 32.8],
+      [31, 33],
+      [33, 33],
+      [30, 33],
+      [32, 34],
+      [30, 32],
+      [29, 33],
+      [34, 33],
+    ]
+    return spots.find(([u, v]) => {
+      const k = key(u, v)
+      return fits(u, v, 0.27) && !Object.hasOwn(c.transport.tracks, k) && (!c.plots[k] || floors.has(k))
+    })
+  }
   const board = document.createElement('canvas')
   const pixel = 0.013
   board.width = 136
@@ -145,25 +181,20 @@ export function createWorld(canvas, tip, activity) {
       dark = '#413047',
       trim = '#fff0c1'
     if (p.name === 'Hamsterrad' || p.name === 'Freizeitpark' || p.name === 'Jahrmarkt') {
-      wheels.push([u, v])
+      const hamster = p.name === 'Hamsterrad'
+      const rim = hamster ? hamsterRim(c.style, tier(c.meters)) : '#f99134'
+      wheels.push([u, v, hamster])
       for (const a of [-1, 1]) box(u + 0.22 * a, 0.015, v, 0.08, 0.54, 0.12, wood)
       box(u, 0.025, v, 0.77, 0.1, 0.24, wood)
+      if (hamster) box(u, 0.105, v + 0.16, 0.29, 0.04, 0.2, wood)
       for (let n = 0; n < 28; n++) {
         const a = (n * Math.PI) / 14
-        box(
-          u + 0.42 * Math.cos(a),
-          0.52 + 0.42 * Math.sin(a),
-          v,
-          0.088,
-          0.09,
-          0.13,
-          n % 2 ? '#773942' : p.name === 'Hamsterrad' ? swatches.Laufrad[c.style.Laufrad] : '#f99134',
-        )
+        box(u + 0.42 * Math.cos(a), 0.52 + 0.42 * Math.sin(a), v, 0.088, 0.09, 0.13, n % 2 ? '#773942' : rim)
       }
       return
     }
     if (['Straße', 'Weg', 'Brücke'].includes(p.name)) {
-      box(u, 0, v, 1, 0.022, 1, p.name === 'Straße' ? '#777887' : '#cfa16d')
+      paving(u, v, 0.022, p.name === 'Straße' ? '#777887' : '#cfa16d')
       return
     }
     if (p.name === 'See') {
@@ -190,12 +221,7 @@ export function createWorld(canvas, tip, activity) {
       if (!c.founding?.active) box(u, roof + 0.46, v + 0.15, 1.34, 0.055, 0.055, wood)
       for (const post of c.founding?.active ? [42 * pixel] : [-0.36, 0.36])
         box(u + post, roof, v + 0.15, 0.046, 0.52, 0.05, wood)
-      for (let j = 0; j < 4; j++) {
-        const a = u + (j < 2 ? -0.34 : 0.25) + (j % 2) * 0.08,
-          h = [0.09, 0.16, 0.22, 0.07][home.Garten]
-        box(a, 0.005, v + 0.49, 0.02, h, 0.02, '#597b38')
-        box(a, h, v + 0.49, 0.06, 0.05, 0.06, paints.Garten[home.Garten])
-      }
+      gardenModel(box, u, v, home.Garten)
     }
     const height = 0.65 + p.level * 0.25 + (p.name === 'Hochhaus' ? 1.8 : 0),
       color = [
@@ -323,6 +349,7 @@ export function createWorld(canvas, tip, activity) {
     blocked.clear()
     placard.visible = false
     wheels.length = 0
+    floors.clear()
     const i = c.region,
       [base, green, air, stone] = biomes[i],
       winter = s.climate.season === 4 && i < 3
@@ -369,6 +396,7 @@ export function createWorld(canvas, tip, activity) {
           n = Math.floor(item.id / 2),
           wide = item.rot % 2 === 0
         if (n === 7) {
+          floors.set(point(u, v), 0.022)
           box(u, 0.009, v, 0.92, 0.013, 0.88, shades[item.color])
           continue
         }
@@ -475,7 +503,7 @@ export function createWorld(canvas, tip, activity) {
             continue
           }
           if (u === 32 || v === 33 || v === 29 || u === 27 || u === 36) {
-            box(u, 0, v, 1, 0.015, 1, i >= 8 ? '#766488' : '#d7ab72')
+            paving(u, v, 0.015, i >= 8 ? '#766488' : '#d7ab72')
             box(u + 0.15, 0.018, v - 0.25, 0.25, 0.01, 0.12, '#b8936b')
             continue
           }
@@ -532,6 +560,8 @@ export function createWorld(canvas, tip, activity) {
         box(30, 0.7, 33, 0.29, 0.8, 0.33, '#bdbacf')
       }
     }
+    // The usual spot may have been built over in a visiting town.
+    hostSpot = !activity && room < 0 ? greetingSpot() : null
     drawBoxes(0, geometry)
     drawBoxes(1, glow, lamp)
     if (!free(key(x, z))) {
@@ -626,6 +656,7 @@ export function createWorld(canvas, tip, activity) {
     c = s.city
     const dt = Math.max(0, Math.min(0.08, t - last))
     last = t
+    const rank = tier(c.meters)
     const sig = [
       room,
       c.revision,
@@ -633,6 +664,8 @@ export function createWorld(canvas, tip, activity) {
       c.townLabel,
       c.region,
       c.lastGoal,
+      c.design.Garten,
+      hamsterRim(c.style, rank),
       c.land,
       s.climate.phase,
       s.climate.season,
@@ -755,7 +788,7 @@ export function createWorld(canvas, tip, activity) {
       }
     }
     if (room < 0) {
-      for (const [u, v] of wheels) {
+      for (const [u, v, hamster] of wheels) {
         for (let j = 0; j < 8; j++)
           for (let k = 1; k <= 5; k++) {
             const a = (j * Math.PI) / 4 + c.meters * 0.24
@@ -770,70 +803,36 @@ export function createWorld(canvas, tip, activity) {
             )
           }
         move(u, 0.48, v, 0.16, 0.13, 0.2, '#803744')
+        if (hamster) {
+          hamsterModel(move, u, 0.145, v + 0.18, c.style, rank, s.speed ? Math.sin(t * 10) : 0, 0, 0.8)
+          continue
+        }
         move(u, 0.15, v + 0.1, 0.24, 0.14, 0.21, '#ea8f47')
         move(u + 0.08, 0.23, v + 0.1, 0.145, 0.14, 0.18, '#ffb560')
         move(u + 0.112, 0.3, v + 0.2, 0.023, 0.032, 0.02, '#291934')
         move(u + 0.05, 0.35, v + 0.13, 0.04, 0.05, 0.06, '#bf6231')
       }
-      // The first resident of a visiting party is the host, waving by the house.
-      for (let j = 0; j < Math.min(28, c.people); j++) {
-        const host = !activity && j === 0
-        const outfit = c.style
-        const skin = host ? swatches.Haut[outfit.Haut] : '#ffca85'
-        const u = host ? 31.66 : 27.2 + ((j * 2.31 + t * 0.42) % 8.6),
-          v = host ? 32.8 : j % 2 ? 29 : 33
+      if (hostSpot && Math.hypot(hostSpot[0] - x, hostSpot[1] - z) >= 0.5)
+        hostModel(move, hostSpot[0], floorAt(...hostSpot), hostSpot[1], c.style, t)
+      for (let j = activity ? 0 : 1; j < Math.min(28, c.people); j++) {
+        const u = 27.2 + ((j * 2.31 + t * 0.42) % 8.6),
+          v = j % 2 ? 29 : 33
         if (blocked.has(key(u, v)) || c.life.trip?.team.includes(j) || c.frontier.sea.trip?.crew.includes(j))
           continue
+        if (hostSpot && Math.hypot(u - hostSpot[0], v - hostSpot[1]) < 0.46) continue
         if (Math.hypot(u - x, v - z) < 2.2) closeFriend = j
         if (Math.hypot(u - x, v - z) < 0.88) continue
         for (const a of [-1, 1]) {
+          const step = Math.sin(t * 7) * a
           move(u + a * 0.044, 0.48, v + 0.098, 0.022, 0.03, 0.015, '#301e31')
-          move(
-            u + a * 0.137,
-            (host && a === 1 ? 0.37 : 0.22) + Math.sin(t * 7) * a * 0.042,
-            v,
-            0.058,
-            0.155,
-            0.095,
-            skin,
-          )
-          move(
-            u + a * 0.067,
-            0.024,
-            v + Math.sin(t * 7) * a * 0.05,
-            0.086,
-            0.055,
-            0.12,
-            host ? swatches.Schuhe[outfit.Schuhe] : '#462f4a',
-          )
+          move(u + a * 0.132, 0.22 + step * 0.042, v, 0.058, 0.155, 0.095, '#ffca85')
+          move(u + a * 0.067, floorAt(u, v), v + step * 0.05, 0.086, 0.055, 0.12, '#462f4a')
+          move(u + a * 0.066, 0.04, v + step * 0.05, 0.075, 0.16, 0.09, '#443065')
         }
-        if (!host || outfit.Hut !== 1)
-          move(
-            u,
-            0.58,
-            v + 0.087,
-            0.21,
-            0.03,
-            0.13,
-            host
-              ? ['#ec4155', '', '#ffcc47', '#261e3a', '#ea4360', '#ffcb56'][outfit.Hut]
-              : shades[(j + 1) % 6],
-          )
-        if (host && outfit.Brille)
-          move(u, 0.478, v + 0.11, 0.184, 0.043, 0.018, outfit.Brille === 1 ? '#201a37' : '#aaddff')
-        move(u, 0.18, v, 0.21, 0.23, 0.16, host ? swatches.Jacke[outfit.Jacke] : shades[j % 6])
-        move(u, 0.41, v, 0.19, 0.18, 0.19, skin)
-        move(u, 0.56, v, 0.22, 0.09, 0.21, host ? swatches.Haar[outfit.Haar] : '#5e393f')
-        for (let k of [-1, 1])
-          move(
-            u + k * 0.066,
-            0.04,
-            v + Math.sin(t * 7) * k * 0.05,
-            0.075,
-            0.16,
-            0.09,
-            host ? swatches.Hose[outfit.Hose] : '#443065',
-          )
+        move(u, 0.58, v + 0.087, 0.21, 0.03, 0.13, shades[(j + 1) % 6])
+        move(u, 0.18, v, 0.21, 0.23, 0.16, shades[j % 6])
+        move(u, 0.41, v, 0.19, 0.18, 0.19, '#ffca85')
+        move(u, 0.56, v, 0.22, 0.09, 0.21, '#5e393f')
       }
       c.transport.lines.forEach((l, i) => {
         if (l.type >= 4) {
@@ -907,20 +906,19 @@ export function createWorld(canvas, tip, activity) {
     if (rideStart < 0) {
       const u = x - 0.48 * Math.cos(angle) - 1.21 * Math.sin(angle),
         v = z + 0.48 * Math.sin(angle) - 1.21 * Math.cos(angle)
-      const pet = c.pets.buddy < 0 || !activity
-      const fur = pet ? swatches.Fell[c.style.Fell] : shades[c.pets.buddy % 6]
-      const b = 0.06 + (s.speed ? 0.022 * Math.sin(t * 8) : 0)
-      if (free(key(u, v))) {
-        if (pet && c.style.Halstuch)
-          move(u, b + 0.104, v, 0.219, 0.034, 0.25, swatches.Halstuch[c.style.Halstuch])
-        move(u, b, v, 0.194, 0.15, 0.235, pet && c.style.Fell === 1 ? '#3a3541' : fur)
+      const clear = fits(u, v, 0.18) && (!hostSpot || Math.hypot(u - hostSpot[0], v - hostSpot[1]) > 0.43)
+      if (clear && (c.pets.buddy < 0 || !activity)) {
+        const stride = s.speed || f || side || route.length ? Math.sin(t * 8) : 0
+        hamsterModel(move, u, floorAt(u, v), v, c.style, rank, stride, angle + 0.18)
+      } else if (clear) {
+        const fur = shades[c.pets.buddy % 6]
+        const b = 0.06 + (s.speed ? 0.022 * Math.sin(t * 8) : 0)
+        move(u, b, v, 0.194, 0.15, 0.235, fur)
         move(u, b + 0.12, v, 0.226, 0.137, 0.2, fur)
         move(u, b + 0.14, v + 0.098, 0.176, 0.065, 0.037, '#fff0c1')
         move(u, b + 0.19, v + 0.119, 0.027, 0.02, 0.02, '#70364b')
         for (const a of [-1, 1]) {
-          const panda = pet && c.style.Fell === 1
-          if (panda) move(u + a * 0.062, b + 0.2, v + 0.102, 0.05, 0.052, 0.009, '#554956')
-          move(u + a * 0.074, b + 0.24, v, 0.05, 0.06, 0.06, panda ? '#34253c' : fur)
+          move(u + a * 0.074, b + 0.24, v, 0.05, 0.06, 0.06, fur)
           move(u + a * 0.062, b + 0.21, v + 0.104, 0.023, 0.036, 0.012, '#221b2e')
           move(u + a * 0.05, b - 0.028, v, 0.055, 0.05, 0.07, '#b15632')
         }

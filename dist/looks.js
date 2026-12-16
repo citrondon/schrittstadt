@@ -55,6 +55,23 @@ export const swatches = {
   Halstuch: ['', '#ff485a', '#4fe5d4', '#c883ff', '#ffcf44'],
   Geist: ['#38dfeb', '#d29cff', '#ffbe55'],
 }
+export const backpacks = [
+  ['#23416a', '#37788a'],
+  ['#2e7056', '#55b77d'],
+  ['#7543a6', '#a079d6'],
+  null,
+  ['#34704c', '#75bd69'],
+]
+const bodyFur = ['#dc7a3d', '#373044', '#d4e5fc', '#884034', '#b99066', '#68768d', '#63322a', '#e98364']
+export function hamsterFur(look, rank) {
+  return !look.Fell && rank >= 8 ? '#96bfea' : bodyFur[look.Fell]
+}
+export function hamsterRim(look, rank) {
+  return !look.Laufrad && rank > 0 ? '#84c2de' : swatches.Laufrad[look.Laufrad]
+}
+export function hamsterCostume(look, rank) {
+  return look.Kostüm || (rank === 7 ? 1 : rank === 9 ? 3 : 0)
+}
 export const styles = swatches.Jacke
 export const keys = Object.keys(options)
 export function initialStyle() {

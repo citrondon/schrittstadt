@@ -1,5 +1,5 @@
 import { signboard, flag } from './heraldry.js'
-import { swatches } from './looks.js'
+import { swatches, backpacks } from './looks.js'
 import {
   ctx,
   use,
@@ -179,8 +179,8 @@ export function walker(
         p: swatches.Haut[style.Haut],
         l: swatches.Hose[style.Hose],
         w: swatches.Schuhe[style.Schuhe],
-        b: ['#23416a', '#2e7056', '#7543a6', '', '#34704c'][style.Rucksack],
-        t: ['#37788a', '#55b77d', '#a079d6', '', '#75bd69'][style.Rucksack],
+        b: backpacks[style.Rucksack]?.[0],
+        t: backpacks[style.Rucksack]?.[1],
       }
     : { ...colors }
   palette.s = shade(palette.p)
