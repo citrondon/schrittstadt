@@ -98,7 +98,7 @@ export function network(ui, profile, update) {
   const active = () => account?.id && account.enabled && !invalid
   const run = () => (ui.demo() ? null : ui.run())
   const now = () => performance.now() + offset
-  function enqueue(next, meters) {
+  function enqueue(next, meters, started = Date.now()) {
     if (!active() || ui.demo() || !(meters > 0)) return
     if (!Array.isArray(next.onlineQueue)) next.onlineQueue = []
     let cm = Math.round(meters * 100)
@@ -106,7 +106,7 @@ export function network(ui, profile, update) {
       next.onlineQueue.push({
         account: account.id,
         id: crypto.randomUUID(),
-        week: monday(),
+        week: monday(new Date(started)),
         cm: Math.min(cm, 100000000),
       })
       cm -= 100000000

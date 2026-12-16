@@ -20,7 +20,8 @@ public class Main extends Activity {
     private TextView status, counter, address;
     private Button start, pause, stop, pair, upload;
     private EditText code;
-    private boolean busy;
+    private boolean busy, foreground;
+    private String missingPermission;
     private volatile long nextSync;
     private String notice = "";
 
@@ -38,6 +39,9 @@ public class Main extends Activity {
         pause = findViewById(R.id.pause);
         stop = findViewById(R.id.stop);
         upload = findViewById(R.id.upload);
+        findViewById(R.id.settings).setOnClickListener(v -> startActivity(
+            new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                       android.net.Uri.parse("package:" + getPackageName()))));
         if (!Walk.active) Journal.recover(this);
         findViewById(R.id.scan).setOnClickListener(v -> {
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -76,10 +80,33 @@ public class Main extends Activity {
     }
 
     private void begin() {
-        notice = "";
-        nextSync = 0;
-        start.setEnabled(false);
-        startForegroundService(new Intent(this, Walk.class));
+        if (busy || Walk.active || Walk.ending) return;
+        busy = true;
+        notice = "Schrittlänge wird abgeglichen …";
+        render();
+        Network network = wifi();
+        worker.execute(() -> {
+            try {
+                if (network != null) {
+                    Sender sender = new Sender(prefs);
+                    if (sender.prepare(network) && sender.stride >= 20 && sender.stride <= 160)
+                        prefs.edit().putFloat("stride", (float)sender.stride).commit();
+                }
+            } catch (java.io.IOException | java.security.GeneralSecurityException ignored) {
+                // Older receivers and offline sessions keep the last calibration.
+            }
+            ui.post(() -> {
+                busy = false;
+                notice = "";
+                if (!foreground || isFinishing() || isDestroyed() || Walk.active) return;
+                nextSync = 0;
+                try {
+                    startForegroundService(new Intent(this, Walk.class));
+                } catch (IllegalStateException | SecurityException unavailable) {
+                    notice = "Start fehlgeschlagen. Prüfe körperliche Aktivität und tippe erneut auf Starten.";
+                }
+            });
+        });
     }
 
     private void command(String action) {
@@ -90,11 +117,17 @@ public class Main extends Activity {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request == 3) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) scan();
-            else notice = "Ohne Kamera bitte den Kopplungscode eintippen.";
+            else {
+                missingPermission = Manifest.permission.CAMERA;
+                notice = "Kamera nicht erlaubt. Gib den Code ein oder erlaube die Kamera in den Einstellungen.";
+            }
             return;
         }
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) begin();
-        else notice = "Bitte körperliche Aktivität in den App-Berechtigungen erlauben.";
+        else {
+            missingPermission = Manifest.permission.ACTIVITY_RECOGNITION;
+            notice = "Für Schritte braucht die App die Berechtigung „Körperliche Aktivität“. Erlaube sie und tippe erneut auf Starten.";
+        }
     }
 
     private Network wifi() {
@@ -142,6 +175,11 @@ public class Main extends Activity {
                     Pairing.pair(network, input, prefs, Journal.pending(this).length > 0, sensorType());
                     result = "Verbunden. Tippe auf Starten und gehe 20 Schritte mit dem Handy in der Hosentasche.";
                 }
+            } catch (SecurityException invalidCode) {
+                result = "Code ungültig oder abgelaufen. Am PC „Neuer Code“ wählen und erneut scannen.";
+            } catch (Journal.Damaged damaged) {
+                result = "Eine Runde ist unvollständig und bleibt lokal. Andere Runden werden weiter abgeglichen.";
+                nextSync = SystemClock.elapsedRealtime() + 30000;
             } catch (IllegalStateException pending) {
                 result = "Zuerst offene Runden mit dem bisherigen PC abgleichen.";
             } catch (IllegalArgumentException invalid) {
@@ -154,20 +192,30 @@ public class Main extends Activity {
             runOnUiThread(() -> {
                 busy = false;
                 notice = message;
-                if (!retry) code.setText("");
+                if (isDestroyed() || isFinishing()) return;
+                if (!retry && message.startsWith("Verbunden.")) code.setText("");
                 render();
             });
         });
     }
 
     private void render() {
+        if (missingPermission != null && checkSelfPermission(missingPermission) == PackageManager.PERMISSION_GRANTED) {
+            missingPermission = null;
+            notice = "";
+        }
+        findViewById(R.id.settings).setVisibility(missingPermission == null ? View.GONE : View.VISIBLE);
         boolean active = Walk.active;
         boolean paired = prefs.contains("pin");
         int pending = Journal.pending(this).length;
         String host = prefs.getString("host", "");
         address.setText("Deine WLAN-Adresse · " + localAddress());
         String info = notice.isEmpty() ? Walk.message : notice;
-        if (active) info = Walk.message;
+        if (active) {
+            info = Walk.message;
+            if (!Walk.paused && Walk.steps == 0 && Walk.elapsed >= 15000)
+                info += "\nNoch keine Schritte. Nimm das Handy in die Hosentasche und gehe 20 Schritte am Stück.";
+        }
         else if (notice.isEmpty() && Walk.elapsed == 0)
             info = paired ? "Am PC Empfang aktivieren, dann starten." : "Erst mit deinem PC koppeln.";
         status.setText((paired ? "PC " + host + "\n" : "") + info);
@@ -189,7 +237,7 @@ public class Main extends Activity {
 
     private final Runnable tick = new Runnable() {
         public void run() {
-            if (!busy && !Walk.active && prefs.contains("pin") && Journal.pending(Main.this).length > 0
+            if (!busy && missingPermission == null && !Walk.active && prefs.contains("pin") && Journal.pending(Main.this).length > 0
                     && SystemClock.elapsedRealtime() >= nextSync) {
                 connect(true);
             }
@@ -200,10 +248,12 @@ public class Main extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        foreground = true;
         tick.run();
     }
 
     @Override protected void onPause() {
+        foreground = false;
         ui.removeCallbacks(tick);
         super.onPause();
     }

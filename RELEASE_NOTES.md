@@ -1,3 +1,12 @@
+# Schrittstadt 10.1.1
+
+- Correct walking-time estimates for grouped step updates. Preserve manual kilometre records when adding sensor data.
+- Count new online distances in the Berlin week of the walk start. Ignore empty device sessions after confirming receipt.
+- Preserve calibration in the pairing flow and in pre-import backups. Show stale sensor readings and expired codes accurately.
+- Android 1.4 checks calibration before starting, gives permission guidance and keeps damaged archives from blocking later uploads.
+
+Install the full desktop package. Android 1.3 and the existing Wear OS app remain compatible. Older saves and previously posted scores are not recalculated.
+
 # Schrittstadt 10.1.0
 
 - Choose an Android phone, a watch or manual play on first launch.

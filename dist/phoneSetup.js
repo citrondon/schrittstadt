@@ -1,7 +1,7 @@
 import { qrcode } from './vendor/qrcode.js'
 import { local } from './wizard.js'
 
-const apk = 'https://github.com/citrondon/schrittstadt/releases/download/v10.1.0/Schrittstadt-Import.apk'
+const apk = 'https://github.com/citrondon/schrittstadt/releases/download/v10.1.1/Schrittstadt-Import.apk'
 const el = (id) => document.getElementById(id)
 function qr(value, label) {
   const code = qrcode(0, 'M')
@@ -25,8 +25,9 @@ function qr(value, label) {
 }
 
 export function checks(state = {}, failed = false) {
-  const live = !!state.sample && state.age < 6000
-  const linked = !failed && (live || (state.paired && !state.pairing && !state.sample))
+  const live = state.samplePhone && !!state.sample && state.age < 6000
+  const linked =
+    !failed && state.active && (live || (state.pairedNow && state.pairAge < 6000 && !state.sample))
   return [
     ['PC-Empfang', failed ? 'Keine Antwort' : state.active ? 'Bereit' : 'Wartet'],
     ['Handy', state.paired ? 'Gekoppelt' : 'Wartet'],
@@ -34,11 +35,15 @@ export function checks(state = {}, failed = false) {
     ['TCP 8732', linked ? 'Durchlässig' : 'Unbestätigt'],
     [
       'Sensor',
-      state.sample?.steps > 0
-        ? 'Zählt'
+      state.samplePhone && state.sample?.steps > 0
+        ? !live || failed
+          ? 'Keine neuen Daten'
+          : state.sample.paused
+            ? 'Pausiert'
+            : 'Zählt'
         : { step: 'Vorhanden', motion: 'Bewegung', none: 'Fehlt' }[state.sensor] || 'Ungeprüft',
     ],
-    ['Erste Schritte', state.sample?.steps > 0 ? 'Empfangen' : 'Wartet'],
+    ['Erste Schritte', state.samplePhone && state.sample?.steps > 0 ? 'Empfangen' : 'Wartet'],
   ]
 }
 
@@ -47,10 +52,11 @@ export function phoneGuide({ show, profile, connect, stop, close, receiver, watc
     last,
     deadline,
     failed = false,
-    verified = false
+    verified = false,
+    renewing = false
   function report() {
     // Whitelist only fixed labels, never copy device or training data.
-    return ['Schrittstadt 10.1.0', ...checks(last, failed).map((r) => r.join(' · '))].join('\n')
+    return ['Schrittstadt 10.1.1', ...checks(last, failed).map((r) => r.join(' · '))].join('\n')
   }
   async function copy() {
     const target = el('pairInfo')
@@ -103,12 +109,15 @@ export function phoneGuide({ show, profile, connect, stop, close, receiver, watc
   }
   async function renew() {
     const target = el('pairInfo')
-    if (!target || last?.sample || last?.paired) return
+    if (!target || last?.sample || last?.pairedNow || !setup || renewing) return
+    renewing = true
     try {
       const fresh = await receiver('phone', '', false, { 'X-Phone': setup.phone })
-      if (target.isConnected) pair(fresh, setup.phone)
+      if (target.isConnected && setup && !verified && el('dialog').open) pair(fresh, setup.phone)
     } catch (e) {
       target.textContent = e.message
+    } finally {
+      renewing = false
     }
   }
   async function firewall() {
@@ -182,24 +191,28 @@ export function phoneGuide({ show, profile, connect, stop, close, receiver, watc
     failed = !state
     if (state) last = state
     if (!el('dialog').open || !el('linkChecks')) return
+    if (failed)
+      el('pairInfo').textContent = 'Der PC-Empfang antwortet nicht. Bitte Starter und Verbindung prüfen.'
+    else if (el('pairInfo').textContent.startsWith('Der PC-Empfang')) el('pairInfo').textContent = ''
     if (el('phoneCode')) {
-      if (last.paired) trial()
+      if (last.pairedNow) trial()
       else {
         const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
-        el('pairClock').textContent =
-          last.pairing && sec ? 'Gültig für ' + sec + ' Sekunden' : 'Abgelaufen · Neuen Code anfordern'
         if (!last.pairing || !sec) {
           el('pairQR').replaceChildren()
           el('phoneCode').textContent = ''
         }
+        el('pairClock').textContent =
+          last.pairing && sec ? 'Gültig für ' + sec + ' Sekunden' : 'Abgelaufen · Neuen Code anfordern'
       }
     }
     const rows = checks(last, failed)
-    el('linkChecks').innerHTML = rows
+    const checkMarkup = rows
       .map(([name, value]) => '<div class="row"><span>' + name + '</span><b>' + value + '</b></div>')
       .join('')
+    if (el('linkChecks').innerHTML !== checkMarkup) el('linkChecks').innerHTML = checkMarkup
     if (el('stepBar')) {
-      const sample = last.sample,
+      const sample = last.samplePhone ? last.sample : null,
         n = sample?.steps || 0
       el('stepBar').value = Math.min(20, n)
       el('trialHint').textContent =

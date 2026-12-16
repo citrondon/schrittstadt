@@ -62,6 +62,7 @@ function pacer(speed, duration, title) {
 // speed change. For watch data every step batch is a candidate boundary.
 export function fastestKm(round) {
   if (sample(round).meters < 1000) return Infinity
+  const discrete = round.sampled || (round.watch && !round.watch.manual)
   const events = [...round.changes, sample(round)]
   let best = Infinity,
     left = 0,
@@ -71,10 +72,10 @@ export function fastestKm(round) {
     if (right === events.length) break
     const end = events[right],
       speed = events[right - 1].speed
-    const trim = round.watch || !speed ? 0 : ((end.meters - start.meters - 1000) * 3600) / speed
+    const trim = discrete || !speed ? 0 : ((end.meters - start.meters - 1000) * 3600) / speed
     best = Math.min(best, end.at - start.at - trim)
   }
-  if (round.watch) return best
+  if (discrete) return best
   for (const end of events) {
     if (end.meters < 1000) continue
     while (left + 1 < events.length && events[left + 1].meters <= end.meters - 1000) left++
@@ -163,7 +164,14 @@ export async function openSave(profile = 'default') {
   function transaction(mode, work, commitNow = false) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(['rounds', 'current'], mode)
-      const requests = work(tx.objectStore('rounds'), tx.objectStore('current'))
+      let requests
+      try {
+        requests = work(tx.objectStore('rounds'), tx.objectStore('current'))
+      } catch (error) {
+        tx.abort()
+        reject(error)
+        return
+      }
       tx.oncomplete = () => resolve(requests.map((req) => req.result))
       tx.onabort = () => reject(tx.error)
       // Queue the commit while the document is still alive, even on an immediate reload.
@@ -220,21 +228,24 @@ export async function openSave(profile = 'default') {
         for (const r of history) rounds.add(r)
         return [current.put(city, 2)]
       }),
-    restore: (history, run, city) =>
+    restore: (history, run, city, previousStride) =>
       transaction('readwrite', (rounds, current) => {
         const old = rounds.getAll(),
           live = current.get(1),
           world = current.get(2)
-        world.onsuccess = () =>
+        world.onsuccess = () => {
+          if (!world.result) return
           current.put(
             {
               format: 'Schrittstadt-' + world.result.version,
               rounds: old.result,
               city: world.result,
               active: live.result ?? null,
+              stride: previousStride,
             },
             'before-import',
           )
+        }
         rounds.clear()
         for (const round of history) rounds.add(round)
         return [run ? current.put(run, 1) : current.delete(1), current.put(city, 2)]

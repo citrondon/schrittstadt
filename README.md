@@ -1,10 +1,10 @@
-# Schrittstadt 10.1.0
+# Schrittstadt 10.1.1
 
 Schrittstadt is a German-language pixel-art city builder for treadmill walks. Your walking distance grows a town, earns resources, and unlocks buildings and adventures for you and your hamster. Set the treadmill speed with its own controls.
 
 ![Schrittstadt's village path at the start of a new game](docs/schrittstadt.png)
 
-[Download für Windows, Linux und Android](https://github.com/citrondon/schrittstadt/releases/tag/v10.1.0) · [Deutsche Anleitung](docs/guide-de.md) · [Android-Handy einrichten](docs/android.md) · [Pixel Watch einrichten](docs/guide-de.md#pixel-watch-2-einrichten)
+[Download für Windows, Linux und Android](https://github.com/citrondon/schrittstadt/releases/tag/v10.1.1) · [Deutsche Anleitung](docs/guide-de.md) · [Android-Handy einrichten](docs/android.md) · [Pixel Watch einrichten](docs/guide-de.md#pixel-watch-2-einrichten)
 
 ## Start the game
 
@@ -20,7 +20,7 @@ The launcher opens [Schrittstadt in your browser](http://127.0.0.1:8731/). Set y
 
 ## Walk with an Android phone
 
-Install [Schrittstadt Import](phone/Schrittstadt-Import.apk) on Android 14 or newer. Connect the phone and PC to the same home network. Open **Live mit dem Handy** on the phone and select **Uhrsymbol → Handy koppeln** on the PC. Follow the [German setup guide](docs/android.md) to pair the devices and start a walk. No watch is required.
+Install [Schrittstadt Import 1.4](phone/Schrittstadt-Import.apk) on Android 14 or newer. Connect the phone and PC to the same home network. Open **Live mit dem Handy** on the phone and select **Uhrsymbol → Handy koppeln** on the PC. Follow the [German setup guide](docs/android.md) to pair the devices and start a walk. No watch is required.
 
 ## Watch, online play and desktop builds
 

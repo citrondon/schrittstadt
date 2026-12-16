@@ -96,3 +96,25 @@ class PhoneTests(unittest.TestCase):
         b.pair_until = 0
         self.assertFalse(b.poll()["pairing"])
         self.assertIsNone(b.pair_phone("expired"))
+
+    def test_stride_stays_fixed_and_source_does_not_change(self):
+        b = Bridge()
+        b.server = object()
+        packet = dict(id="c"*32, elapsed=1000, steps=2, bpm=0, stopped=False)
+        self.assertTrue(b.accept(packet, True, "73.19999694824219"))
+        self.assertTrue(b.accept(dict(packet, elapsed=2000), True, "90"))
+        self.assertEqual(b.poll()["sessionStride"], 73.2)
+        self.assertTrue(b.poll()["samplePhone"])
+        self.assertFalse(b.accept(packet, False))
+        self.assertFalse(b.poll()["pairedNow"])
+        b.poll({"X-Stride": "999"})
+        self.assertEqual(b.stride, "70")
+
+    def test_older_phone_and_watch_need_no_session_header(self):
+        for phone in (True, False):
+            b = Bridge()
+            b.server = object()
+            packet = dict(id="c"*32, elapsed=1000, steps=2, bpm=0, stopped=False)
+            self.assertTrue(b.accept(packet, phone))
+            self.assertIsNone(b.poll()["sessionStride"])
+            self.assertEqual(b.poll()["samplePhone"], phone)

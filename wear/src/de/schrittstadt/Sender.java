@@ -52,6 +52,9 @@ final class Sender {
 factory = tls.getSocketFactory();
 }
 
+boolean prepare(Network wifi) throws IOException {
+    return post(wifi, "{}", new URL(url, "/ready")) == 204;
+}
 int send(Network wifi, String data) throws IOException {
     return post(wifi, data, url);
 }
@@ -60,6 +63,8 @@ int archive(Network wifi, String data) throws IOException {
 }
 private int post(Network wifi, String data, URL target) throws IOException {
     HttpsURLConnection connection = (HttpsURLConnection) wifi.openConnection(target, Proxy.NO_PROXY);
+    if (target.getPath().equals("/sample"))
+        connection.setRequestProperty("X-Session-Stride", Double.toString(Walk.stride));
     connection.setRequestProperty("X-Camera", Long.toString(Walk.gesture));
     connection.setSSLSocketFactory(factory);
     // Identity is the exact certificate installed by ADB, independent of DHCP.

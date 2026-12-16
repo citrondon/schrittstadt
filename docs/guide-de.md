@@ -1,4 +1,4 @@
-# Schrittstadt 10.1.0 · Schritte mit Handy oder Uhr
+# Schrittstadt 10.1.1 · Schritte mit Handy oder Uhr
 
 Schrittstadt läuft auf deinem eigenen Rechner. Du kannst direkt mit dem Laufband losgehen, eine Stadt bauen und mit Freunden online oder über Stadtdateien spielen. Der PC steuert das Laufband nicht. Stelle das Tempo mit deiner Fernbedienung ein.
 
@@ -42,7 +42,7 @@ Klicke oben auf **Schrittstadt** oder öffne **Inventar**. Im **Ankleideraum** k
 - **Freundschaftsbrücke** · Ab der Verbindung zählt eure gemeinsam gespeicherte Strecke. Bei 10 km stehen die Fundamente, bei 25 km die Pfeiler und bei 50 km liegen die Gleise. Bei 100 km fährt der Festzug unter einem Feuerwerk. Jede Freundschaft hat eine eigene Brücke.
 - **Live-Duell** · Wählt beide **Privatsphäre → Status zeigen & Duelle erlauben** und startet jeweils eine normale Runde am PC oder mit der Uhr. Öffnet den Bahnhof. Einer wählt **Zur Stadt → 60 s herausfordern**, der andere **Duell annehmen**. Der Countdown gibt euch sieben Sekunden. Auf dem Dorfweg seht ihr beide Figuren. Oben steht deine Strecke zuerst. Der Vergleich läuft eine Minute, eure Trainingsrunden gehen danach weiter. Die Anzeige des Gegenübers kann etwa eine Sekunde hinterherhinken. Bei Abbruch oder längerem Verbindungsverlust gibt es keinen Sieg. Die Bilanz steht bei der jeweiligen Partnerstadt.
 - **Post & Lager** · Du beginnst mit zwei Kisten je Ware. Alle 500 gewerteten Meter bekommst du abwechselnd Holz, Stein und Nahrung. Unter **Zur Stadt → Geschenk & Tausch** kannst du eine Kiste verschenken oder eine andere dafür anfragen. Offene Angebote reservieren deine Kiste. Bei Ablehnung oder Rücknahme bekommst du sie zurück. Über **Post & Lager** kannst du jede Kiste als fünf Einheiten in deine Stadt ausladen.
-- **Wochenexpedition** · Deine Rangliste zeigt dich und deine direkten Freunde. Ab 25 km zusammen kann jeder mit entsprechendem Gruppenfortschritt drei Kisten abholen. Die Woche beginnt montags um Mitternacht in Berlin. Nachgereichte Runden aus älteren Wochen zählen für die Gesamtstrecke. Die Demo zählt nie.
+- **Wochenexpedition** · Deine Rangliste zeigt dich und deine direkten Freunde. Ab 25 km zusammen kann jeder mit entsprechendem Gruppenfortschritt drei Kisten abholen. Die Woche beginnt montags um Mitternacht in Berlin. Maßgeblich ist der Beginn der Runde, auch wenn sie nach Mitternacht endet oder später eintrifft. Nachgereichte Runden aus älteren Wochen zählen für die Gesamtstrecke. Die Demo zählt nie.
 
 ### Datenschutz und Gerätewechsel
 
@@ -101,7 +101,7 @@ Für den zusätzlichen Oberflächentest starte den lokalen Testserver mit eigene
 
 Die JavaScript-Tests verwenden Node 24. Für Windows wird zusätzlich NSIS mit makensis im Suchpfad benötigt, für Linux squashfs-tools. Der Linux-Build prüft die SHA-256-Prüfsumme der AppImage-Laufzeit. Pakete liegen anschließend im Ordner `release`. Der mitgelieferte Workflow kann ausschließlich manuell ausgelöst werden.
 
-Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.1.1` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
+Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.1.2` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
 
 ### Online-Dienst im Testbetrieb
 

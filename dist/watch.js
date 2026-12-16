@@ -35,11 +35,29 @@ export function record(run, packet, stride) {
   const walking = !packet.paused && steps > 0 && elapsed - lastMotion < 4000
   const duration = Math.max(elapsed - baseline.at, 1300)
   const speed = walking && !stopped ? Math.round(((meters - baseline.meters) * 36000) / duration) / 10 : 0
-  const moving = last.moving + (steps > last.steps ? elapsed - last.at : 0)
+  // Sensor callbacks may batch several steps. Fill short gaps only when the
+  // next batch arrives. Stop at pause boundaries and cap long radio gaps.
+  const paused = !!packet.paused
+  const anchor = last.paused || paused ? last.at : (last.anchor ?? last.at)
+  const span = elapsed - anchor
+  const gain = steps - last.steps
+  const moving =
+    last.moving + (gain > 0 && !paused && !last.paused ? Math.min(span, Math.max(4000, gain * 1300)) : 0)
   run.elapsed = elapsed
   run.speed = speed
   const cadence = walking ? Math.round(((steps - baseline.steps) * 60000) / duration) : 0
-  run.changes.push({ at: elapsed, steps, bpm, meters, moving, speed, lastMotion, cadence })
+  run.changes.push({
+    at: elapsed,
+    steps,
+    bpm,
+    meters,
+    moving,
+    speed,
+    lastMotion,
+    cadence,
+    paused,
+    anchor: gain > 0 || paused || last.paused || span > 4000 ? elapsed : anchor,
+  })
   return true
 }
 

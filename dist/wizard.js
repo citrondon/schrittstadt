@@ -13,7 +13,7 @@ export async function local(path, profile, body = {}, timeout = 110000) {
   if (value.error) throw Error(value.error)
   return value
 }
-export function watchWizard(ui, profile, back) {
+export function watchWizard(ui, profile, back, live = back) {
   const el = (id) => document.getElementById(id)
   let info,
     paired = ''
@@ -137,7 +137,7 @@ export function watchWizard(ui, profile, back) {
         return page(
           '3 / 3',
           '<p>Verbindung steht! Schalte ADB- und WLAN-Debugging aus. Lass WLAN an. Aktiviere den Empfang und starte auf der Uhr. Prüfe Puls und Schritte im Spiel. Nach der ersten Runde kannst du die gemessene Laufbandstrecke zum Kalibrieren eintragen.</p>',
-          [['Zum Live-Test', back, 'primary']],
+          [['Zum Live-Test', live, 'primary']],
         )
       const rule = 'TCP von ' + info.device.split(':')[0] + ' zu ' + info.host + ' auf Port 8732'
       page(

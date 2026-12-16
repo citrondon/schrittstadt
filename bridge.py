@@ -152,6 +152,12 @@ class Receiver(BaseHTTPRequestHandler):
             self.end_headers()
             return
         auth = self.headers.get("Authorization", "")
+        phone = bridge.is_phone(auth.encode())
+        if self.path == "/ready" and phone:
+            self.send_response(204)
+            self.send_header("X-Stride", bridge.stride)
+            self.end_headers()
+            return
         if self.path not in ("/sample", "/archive") or not bridge.authorized(auth.encode()):
             self.send_error(403)
             return
@@ -171,7 +177,7 @@ class Receiver(BaseHTTPRequestHandler):
         except (ValueError, TypeError, RecursionError):
             self.send_error(400)
             return
-        accepted = bridge.accept(packet)
+        accepted = bridge.accept(packet, phone, self.headers.get("X-Session-Stride"))
         self.send_response(204 if accepted else 409)
         if accepted:
             self.send_header("X-World", bridge.world)
@@ -213,12 +219,16 @@ class Bridge:
         self.phone_auth = None
         self.pair_key = None
         self.pair_until = 0
+        self.paired_at = None
+        self.sample_phone = False
+        self.session_stride = None
         self.sensor = None
 
+    def is_phone(self, value):
+        return self.phone_auth is not None and hmac.compare_digest(value, self.phone_auth)
+
     def authorized(self, value):
-        return hmac.compare_digest(value, self.auth) or (
-            self.phone_auth is not None and hmac.compare_digest(value, self.phone_auth)
-        )
+        return hmac.compare_digest(value, self.auth) or self.is_phone(value)
 
     def phone_code(self, profile, phone):
         # Routing to the handset selects the right LAN even with VPN or USB tethering.
@@ -241,6 +251,9 @@ class Bridge:
             provision(address, profile)
             self.start(profile)
         with self.lock:
+            if self.latest:
+                raise ValueError("Bitte zuerst die laufende Runde beenden.")
+            self.paired_at = None
             self.sensor = None
             self.pair_key = secrets.token_bytes(8)
             self.pair_until = time.monotonic() + 180
@@ -269,6 +282,7 @@ class Bridge:
             temporary.write_text(token)
             temporary.replace(self.phone_path)
             self.phone_auth = ("Bearer " + token).encode()
+            self.paired_at = time.monotonic()
             self.sensor = sensor if sensor in ("step", "motion", "none") else None
             reply = derive("server")
             self.pair_key = None
@@ -280,6 +294,7 @@ class Bridge:
             if self.server:
                 return
             self.milestone = self.camera = ""
+            self.paired_at = self.sensor = None
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             folder = profile_dir(profile)
             context.load_cert_chain(folder / CERT.name, folder / KEY.name)
@@ -322,7 +337,7 @@ class Bridge:
         if worker:
             worker.join()
 
-    def accept(self, packet):
+    def accept(self, packet, phone=False, session_stride=None):
         with self.lock:
             if not self.server:
                 return False
@@ -337,6 +352,15 @@ class Bridge:
                     return False
                 if last["stopped"] and packet != last:
                     return False
+            if not last:
+                self.sample_phone = phone
+                self.session_stride = None
+                if phone and session_stride and re.fullmatch(r"[0-9]{2,3}(?:[.][0-9]{1,16})?", session_stride):
+                    cm = round(float(session_stride), 1)
+                    if 20 <= cm <= 160:
+                        self.session_stride = cm
+            elif self.sample_phone != phone:
+                return False
             self.latest = packet
             self.received = time.monotonic()
             return True
@@ -366,7 +390,7 @@ class Bridge:
                 if re.fullmatch(r"[a-zA-Z0-9%._~-]{0,400}", world):
                     self.world = world
                 stride = headers.get("X-Stride", "")
-                if re.fullmatch(r"[0-9]{2,3}(?:[.][0-9])?", stride):
+                if re.fullmatch(r"[0-9]{2,3}(?:[.][0-9])?", stride) and 20 <= float(stride) <= 160:
                     self.stride = stride
                 self.gesture = "1" if headers.get("X-Gesture") == "1" else "0"
                 marker = headers.get("X-Milestone", "")
@@ -383,6 +407,10 @@ class Bridge:
                 "pairing": self.pair_key is not None and time.monotonic() < self.pair_until,
                 "paired": self.pair_key is None and self.phone_auth is not None,
                 "sensor": self.sensor,
+                "pairedNow": self.paired_at is not None,
+                "pairAge": int((self.last_poll - self.paired_at) * 1000) if self.paired_at is not None else None,
+                "samplePhone": self.sample_phone if self.latest else False,
+                "sessionStride": self.session_stride if self.latest else None,
                 "sample": self.latest,
                 "archive": archive,
                 "camera": self.camera,

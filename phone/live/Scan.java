@@ -44,6 +44,9 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
         if (!resumed || surface == null || camera != null) return;
         try {
             camera = Camera.open();
+            camera.setErrorCallback((error, source) -> {
+                if (source == camera) unavailable();
+            });
             Camera.Parameters params = camera.getParameters();
             if (params.getSupportedFocusModes().contains(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE))
                 params.setFocusMode(Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
@@ -56,16 +59,31 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
             camera.setPreviewDisplay(surface);
             camera.startPreview();
             frame();
-        } catch (Exception unavailable) {
-            release();
-            hint.setText("Kamera nicht verfügbar. Bitte den Code vom PC eintippen.");
+        } catch (Exception error) {
+            unavailable();
         }
     }
 
+    private void unavailable() {
+        release();
+        hint.setText("Kamera nicht verfügbar. Öffne den Scanner erneut oder tippe den Code vom PC ein.");
+    }
+
     private void frame() {
+        try {
+            requestFrame();
+        } catch (RuntimeException error) {
+            unavailable();
+        }
+    }
+
+    private void requestFrame() {
         camera.setOneShotPreviewCallback((data, source) -> {
-            if (source != camera || data == null || worker.isShutdown()) return;
-            Camera.Size size = source.getParameters().getPreviewSize();
+            if (source != camera || worker.isShutdown()) return;
+            if (data == null) { unavailable(); return; }
+            Camera.Size size;
+            try { size = source.getParameters().getPreviewSize(); }
+            catch (RuntimeException failure) { unavailable(); return; }
             worker.execute(() -> {
                 String value = "";
                 try {
@@ -90,8 +108,9 @@ public final class Scan extends Activity implements SurfaceHolder.Callback {
 
     private void release() {
         if (camera != null) {
-            camera.release();
+            Camera previous = camera;
             camera = null;
+            previous.release();
         }
     }
     public void surfaceCreated(SurfaceHolder holder) { surface = holder; open(); }

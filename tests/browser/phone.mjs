@@ -53,11 +53,25 @@ try {
   await button('Mit Android-Handy')
   assert.equal(
     await read(),
-    'https://github.com/citrondon/schrittstadt/releases/download/v10.1.0/Schrittstadt-Import.apk',
+    'https://github.com/citrondon/schrittstadt/releases/download/v10.1.1/Schrittstadt-Import.apk',
   )
   await button('Kopplungscode anzeigen')
   await page.locator('#phoneCode').waitFor()
   const first = await read()
+  // Expire only the UI clock, without waiting three real minutes.
+  await page.evaluate(() => {
+    window.realTime = Date.now
+    Date.now = () => window.realTime() + 181000
+  })
+  await page
+    .locator('#pairClock')
+    .getByText(/Abgelaufen/)
+    .waitFor()
+  assert.equal(await page.locator('#phoneCode').innerText(), '')
+  assert.equal(await page.locator('#pairQR svg').count(), 0)
+  await page.evaluate(() => {
+    Date.now = window.realTime
+  })
   await button('Neuer Code')
   await page.waitForFunction(
     (old) => document.querySelector('#phoneCode').textContent.replaceAll('-', '') !== old,
@@ -81,12 +95,15 @@ try {
   })
   assert.ok(proof.includes('X-Proof: ' + derive('server')))
   await page.locator('#stepBar').waitFor()
+  const auth = () => 'Authorization: Bearer ' + derive('token')
+  assert.match(await post(host, 'ready', auth, '{}'), /X-Stride: 70/)
+  assert.match(await post(host, 'ready', () => 'Authorization: Bearer invalid', '{}'), /^HTTP\/1.0 403/)
   const id = randomBytes(16).toString('hex')
   for (const steps of [0, 20]) {
     const reply = await post(
       host,
       'sample',
-      () => 'Authorization: Bearer ' + derive('token'),
+      () => auth() + '\r\nX-Session-Stride: 73.2',
       JSON.stringify({ id, elapsed: 16000 + steps * 800, steps, bpm: 0, stopped: false }),
     )
     assert.match(reply, /^HTTP\/1.0 204/)
@@ -100,6 +117,57 @@ try {
   assert.ok(report.includes('Erste Schritte · Empfangen'))
   for (const secret of [host, id, value.slice(4), derive('token'), '20 Schritte'])
     assert.ok(!report.includes(secret))
+  const archive = (key, steps) =>
+    post(
+      host,
+      'archive',
+      auth,
+      JSON.stringify({
+        id: key,
+        date: Date.now() - 33000,
+        stride: 73.2,
+        points: [
+          [0, 0, 0, false],
+          [16000, 0, 0, false],
+          [33000, steps, 0, false],
+        ],
+      }),
+    )
+  assert.match(await archive(id, 20), /^HTTP\/1.0 202/)
+  await page.getByText('Runde gespeichert', { exact: true }).waitFor()
+  assert.match(await archive(id, 20), /^HTTP\/1.0 204/)
+  const verify = async () => {
+    const saved = await page.evaluate(async () => {
+      const { openSave, sample } = await import('./game.js')
+      const db = await openSave()
+      const [rounds, active, city] = await db.read()
+      db.close()
+      return [rounds.length, !!active, sample(rounds[0]).meters, city.watchSync.done.length]
+    })
+    return saved
+  }
+  assert.deepEqual(await verify(), [1, false, 14.64, 1])
+  await page.locator('.close').click()
+  await page.locator('#watch').click()
+  await button('Empfang aktivieren')
+  await page.locator('#dialog').waitFor({ state: 'hidden' })
+  const empty = randomBytes(16).toString('hex')
+  assert.match(
+    await post(
+      host,
+      'sample',
+      auth,
+      JSON.stringify({ id: empty, steps: 0, elapsed: 1000, bpm: 0, stopped: false }),
+    ),
+    /^HTTP\/1.0 204/,
+  )
+  await page.waitForFunction(() => document.querySelector('#mode').textContent.includes('Sensor'))
+  assert.match(await archive(empty, 0), /^HTTP\/1.0 202/)
+  await page.getByText('Keine Schritte · Runde nicht gewertet', { exact: true }).waitFor()
+  assert.match(await archive(empty, 0), /^HTTP\/1.0 204/)
+  await page.reload()
+  await page.locator('#start:enabled').waitFor()
+  assert.deepEqual(await verify(), [1, false, 14.64, 2])
   assert.deepEqual(errors, [])
   console.log('Both QR codes, renewal, TLS, trial, sensor and diagnostic checks OK')
 } finally {

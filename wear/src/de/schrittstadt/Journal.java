@@ -9,6 +9,7 @@ import org.json.*;
 
 // Each line is a checkpoint. Only a browser-confirmed upload can unlink a closed session.
 final class Journal {
+    static final class Damaged extends IOException {}
     private final File path;
     private final FileOutputStream out;
     private int count;
@@ -84,7 +85,7 @@ final class Journal {
                 }
             }
             if (samples.length() == 0)
-                throw new IOException("Leere Runde");
+                throw new Damaged();
             return new JSONObject()
                 .put("id", header.getString(1))
                 .put("date", header.getLong(0))
@@ -108,16 +109,23 @@ final class Journal {
                     queue[0] = queue[i];
                     queue[i] = first;
                 }
+        boolean damaged = false;
         for (File f : queue) {
+            String payload;
             try {
-                if (sender.archive(wifi, read(f)) != 204)
-                    return false;
-                if (!f.delete())
-                    return false;
-            } catch (JSONException | NullPointerException e) {
-                throw new IOException("Unvollständige Runde", e);
+                payload = read(f);
+            } catch (JSONException | NullPointerException | IOException e) {
+                damaged = true;
+                continue;
             }
+            int status = sender.archive(wifi, payload);
+            if (status == 400 || status == 413) {
+                damaged = true;
+                continue;
+            }
+            if (status != 204 || !f.delete()) return false;
         }
+        if (damaged) throw new Damaged();
         return true;
     }
 }

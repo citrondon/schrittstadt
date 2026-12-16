@@ -48,6 +48,10 @@ export function applyImport(city, history, file, decision = 'new', index = -1) {
   if (city.watchSync.done.includes(id)) return { city, history }
   const c = structuredClone(city),
     rounds = history.slice()
+  if (file.points.at(-1)[1] === 0) {
+    c.watchSync.done.push(id)
+    return { city: c, history }
+  }
   const previous = history.findIndex((r) => r.watch?.id === id)
   const r = replay(file, previous >= 0 ? history[previous].watch.stride : file.stride)
   if (previous >= 0) {

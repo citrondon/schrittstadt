@@ -81,6 +81,7 @@ final class Pairing {
                 secure.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
                 BufferedReader lines = new BufferedReader(new InputStreamReader(secure.getInputStream(), StandardCharsets.US_ASCII));
                 String status = lines.readLine();
+                if (status != null && status.contains(" 403 ")) throw new SecurityException("Code");
                 if (status == null || !status.matches("HTTP/1[.]0 204 .*|HTTP/1[.]1 204 .*")) throw new IOException();
                 String reply = "";
                 float stride = 70;

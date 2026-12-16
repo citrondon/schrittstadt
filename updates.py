@@ -12,7 +12,7 @@ import zipfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-BASE = "10.1.0"
+BASE = "10.1.1"
 PLATFORM = "windows-x86_64" if sys.platform == "win32" else "linux-x86_64"
 MAGIC = b"Schrittstadt-Update-1\n"
 LIMIT = 16 * 1024**2

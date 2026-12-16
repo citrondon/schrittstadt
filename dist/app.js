@@ -247,7 +247,7 @@ const openBook = createBook({
     try {
       upgradeWorld(data.city, data.rounds)
       checkWorld(data.city)
-      await db.restore(data.rounds, data.active, data.city)
+      await db.restore(data.rounds, data.active, data.city, stride)
       if (Number.isFinite(data.stride) && data.stride >= 20 && data.stride <= 160)
         localStorage.setItem(registry.strideKey, String(data.stride))
       location.reload()
@@ -397,7 +397,7 @@ function updateHud() {
     else if (discovery != null && !unlocked && seq === city.adventures.events) triggerEvent(discovery)
   }
   if (eventEnd < now) event = null
-  if (running() || !run) {
+  if (running() || !run || (run.watch && !current)) {
     idleSince = drainSince = 0
   } else {
     if (!idleSince) idleSince = drainSince = now
@@ -538,7 +538,7 @@ function animate(now) {
   const encounter = city.adventures && expedition(city)
   ambient(scene.speed, scene.climate, city.region, scene.cadence, encounter?.stage === 2 ? encounter.i : -1)
 }
-function begin(isDemo) {
+function begin(isDemo, started = Date.now()) {
   demo = isDemo
   previewMeters = 0
   if (demo) {
@@ -554,7 +554,7 @@ function begin(isDemo) {
     climateAt = 0
   }
   clockAt = gesture = 0
-  run = newRun(speed)
+  run = newRun(speed, started)
   if (!demo) friends.refresh()
   run.postStart = city.post.visits.reduce((sum, n) => sum + n, 0)
   run.eventStart = city.adventures.events
@@ -764,7 +764,7 @@ function chooseDevice() {
     '<p>Du kannst später jederzeit über das Uhrsymbol wechseln. Das Tempo am Laufband stellst du selbst ein.</p>',
     [
       ['Mit Android-Handy', guide.download, 'primary'],
-      ['Mit Smartwatch', () => watchWizard(ui, profile, chooseDevice)],
+      ['Mit Smartwatch', () => watchWizard(ui, profile, chooseDevice, showWatch)],
       ['Manuell spielen', () => tour.init(true)],
       ['Überspringen', close],
     ])
@@ -845,6 +845,12 @@ function reset() {
   setButtons()
   updateHud()
 }
+function confirmArchive(id) {
+  receiver('ack', '', false, { 'X-Archive': id }).catch(() => {})
+  setTimeout(() => {
+    if (!listening && !connecting) receiver('stop').catch(() => {})
+  }, 7000)
+}
 async function finish() {
   if (finishing || !run) return
   advance()
@@ -853,6 +859,24 @@ async function finish() {
   setButtons()
   close()
   const final = sample(run)
+  if (run.watch && !final.steps) {
+    const next = structuredClone(city)
+    const completed = run.archiveComplete && run.watch.id
+    if (completed && !next.watchSync.done.includes(completed)) next.watchSync.done.push(completed)
+    try {
+      await db.save(null, next)
+    } catch {
+      finishing = false
+      setButtons()
+      notify('Speichern fehlgeschlagen. Bitte erneut beenden.', 0)
+      return
+    }
+    city = next
+    if (completed) confirmArchive(completed)
+    reset()
+    notify('Keine Schritte · Runde nicht gewertet', 6000)
+    return
+  }
   const result = run.result
   const next = structuredClone(city)
   finalize(next, run)
@@ -884,7 +908,7 @@ async function finish() {
   const recordDistance = final.meters > stats.longest && stats.longest > 0
   const points = Math.floor(next.meters / 10) - Math.floor(stats.meters / 10)
   try {
-    friends.enqueue(next, final.meters)
+    friends.enqueue(next, final.meters, run.date)
     await db.finish(run, next)
   } catch {
     finishing = false
@@ -893,12 +917,7 @@ async function finish() {
     notify('Speichern fehlgeschlagen. Bitte erneut beenden.', 0)
     return
   }
-  if (run.archiveComplete) {
-    receiver('ack', '', false, { 'X-Archive': run.watch.id }).catch(() => {})
-    setTimeout(() => {
-      if (!listening && !connecting) receiver('stop').catch(() => {})
-    }, 7000)
-  }
+  if (run.archiveComplete) confirmArchive(run.watch.id)
   rounds.push(run)
   city = next
   friends.refresh()
@@ -1264,14 +1283,22 @@ function showWatch() {
       '<label class="row">Schrittlänge in cm<input id="stride" type="number" min="20" max="160" step="0.1" value="' +
       stride +
       '"></label>' +
-      '<label class="row">Gewicht in kg für Aktiv-kcal<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="optional"></label>' +
+      '<label class="row">Gewicht in kg für Aktiv-kcal<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="optional" value="' + (weight ?? '') + '"></label>' +
       calibration +
       '<p>Tempo und Strecke werden geschätzt. Schritte und verfügbarer Puls werden in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
     [
       ['Empfang aktivieren', () => connectWatch(), 'primary'],
-      ['Handy koppeln', () => nav.enter('phone', guide.download)],
+      ['Handy koppeln', () => {
+        if (!saveCalibration()) return
+        nav.guard(null)
+        nav.enter('phone', guide.download)
+      }],
       ['Health Connect', () => nav.enter('health', showHealth)],
-      ['Uhr einrichten & prüfen', () => nav.enter('wizard', () => watchWizard(ui, profile, nav.previous))],
+      ['Uhr einrichten & prüfen', () => {
+        if (!saveCalibration()) return
+        nav.guard(null)
+        nav.enter('wizard', () => watchWizard(ui, profile, nav.previous, nav.previous))
+      }],
     ],
   )
   nav.guard(() =>
@@ -1283,25 +1310,35 @@ function showWatch() {
     }
 }
 
-async function connectWatch(phone = '') {
-  if (connecting || listening || !ready || finishing || (run && !run.watch)) return
+function saveCalibration() {
   const input = get('stride')
   if (input && dialog.open) {
     if (!get('weight').reportValidity()) return
-    weight = get('weight').valueAsNumber || null
     if (!input.value || !input.reportValidity()) {
       input.focus()
       return
     }
+    try {
+      localStorage.setItem(registry.strideKey, input.value)
+    } catch {
+      text('watchInfo', 'Einstellungen konnten nicht gespeichert werden. Prüfe den Browserspeicher.')
+      return false
+    }
     stride = input.valueAsNumber
-    localStorage.setItem(registry.strideKey, String(stride))
+    weight = get('weight').valueAsNumber || null
   }
+  return true
+}
+
+async function connectWatch(phone = '') {
+  if (connecting || listening || !ready || finishing || (run && !run.watch)) return
+  if (!saveCalibration()) return
   connecting = true
   setButtons()
   try {
     const setup = phone
       ? await receiver('phone', '', false, { 'X-Phone': phone, 'X-Stride': String(stride) })
-      : await receiver('start')
+      : await receiver('start', '', false, { 'X-Stride': String(stride) })
     listening = true
     if (dialog.open) close()
     if (phone) guide.pair(setup, phone)
@@ -1336,7 +1373,7 @@ async function receiveArchive(file) {
     setButtons()
     try {
       const next = applyImport(city, rounds, file, decision, index)
-      friends.enqueue(next.city, next.city.meters - city.meters)
+      friends.enqueue(next.city, next.city.meters - city.meters, file.date)
       await db.sync(next.history, next.city)
       friends.refresh()
       city = next.city
@@ -1345,7 +1382,7 @@ async function receiveArchive(file) {
       previousLevel = levelFor(city.meters)
       await receiver('ack', '', false, { 'X-Archive': file.id })
       notify(
-        decision === 'discard'
+        decision === 'empty' ? 'Keine Schritte · Runde nicht gewertet' : decision === 'discard'
           ? 'Live-Runde verworfen'
           : decision === 'merge'
             ? 'Puls und Schritte ergänzt'
@@ -1358,6 +1395,7 @@ async function receiveArchive(file) {
       setButtons()
     }
   }
+  if (file.points.at(-1)[1] === 0) return commit('empty')
   if (!options.length || rounds.some((v) => v.watch?.id === file.id)) return commit('new')
   const info = (v) =>
     new Date(v.date).toLocaleString('de-DE') + ' · ' + meters(sample(v).meters) + ' · ' + time(v.elapsed)
@@ -1413,7 +1451,7 @@ async function pollWatch() {
       'X-Gesture': city.preferences.gestures ? '1' : '0',
     })
     if (!listening || deciding) return
-    if (!state.active) state = await receiver('start')
+    if (!state.active) state = await receiver('start', '', false, { 'X-Stride': String(stride) })
     if (!listening) return
     guide.update(state)
     if (state.archive && !finishing) {
@@ -1444,12 +1482,12 @@ async function pollWatch() {
       camera((city.preferences.camera % 5) + 1)
     }
     if (packet && !deciding && !finishing && listening) {
-      if (!run) begin(false)
+      if (!run) begin(false, Date.now() - packet.elapsed - (state.age || 0))
       if (packet.id !== run.watch?.id && run.watch) {
         notify('Andere Live-Runde erkannt. Zuerst die alte Runde speichern.')
         stale = true
       } else {
-        const changed = record(run, packet, stride)
+        const changed = record(run, packet, state.sessionStride ?? stride)
         stale = state.age > 6000
         speed = run.speed
         updateHud()
