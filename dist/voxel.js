@@ -686,7 +686,9 @@ export function createWorld(canvas, tip, activity) {
         : near >= 0
           ? 'E · ' + c.plots[near].name + ' betreten'
           : 'WASD · Ziehen · Weg anklicken'
-    tip.onclick = action
+    if (!activity)
+      tip.textContent = near >= 0 ? c.plots[near].name + ' · Zu Besuch' : 'WASD · Ziehen · Weg anklicken'
+    tip.onclick = activity ? action : null
     eye.position.set(x, room >= 0 ? 1.16 : 0.62, z)
     eye.rotation.set(pitch, angle, 0, 'YXZ')
     actors = []
@@ -785,7 +787,7 @@ export function createWorld(canvas, tip, activity) {
       } else scene.fog.far = c.preferences.range
     }
     const atHome = room === 0 && district < 0 && !inside
-    if (atHome || district >= 0 || closeFriend >= 0) {
+    if (activity && (atHome || district >= 0 || closeFriend >= 0)) {
       actionButton.hidden = false
       const title = atHome
         ? 'In den Garten'

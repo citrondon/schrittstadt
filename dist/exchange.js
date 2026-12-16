@@ -127,6 +127,7 @@ export function validateCard(card) {
 export function importCard(c, p, card) {
   validateCard(card)
   if (p.publicId === card.id) throw Error('Das ist deine eigene Stadtkarte.')
+  if (c.partner?.id !== card.id) delete c.tradeRoute
   c.partner = card
   if (!card.ghost && c.rival === 7) c.rival = 0
 }

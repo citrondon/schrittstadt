@@ -1,3 +1,4 @@
+import { advanceTrade } from './trade.js'
 import { headline, pname, trades, young } from './life.js'
 
 export const dragonLevels = [
@@ -339,6 +340,7 @@ export function progressFrontier(c, d, note) {
     sea = f.sea,
     news = f.news
   f.walk = snap(from + d)
+  advanceTrade(c, d, note)
   const tick = (task) => {
     task.left = snap(task.left - d)
     return task.left <= 0

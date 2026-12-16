@@ -504,6 +504,18 @@ export function bonus(c, output) {
 }
 export function checkWorld(c) {
   if (c.partner !== undefined) validateCard(c.partner)
+  if (c.tradeRoute !== undefined) {
+    const r = c.tradeRoute
+    if (
+      !c.partner ||
+      !Number.isFinite(r?.meters) ||
+      r.meters < 0 ||
+      r.meters >= 500 ||
+      !Number.isSafeInteger(r.deliveries) ||
+      r.deliveries < 0
+    )
+      throw Error('Ungültige Handelsroute')
+  }
   checkLife(c)
   checkUniverse(c)
   checkFrontier(c)

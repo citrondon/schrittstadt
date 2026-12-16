@@ -1,3 +1,4 @@
+import { visit, routeDetails } from './visits.js'
 import { station } from './station.js'
 import { partnerRace } from './exchange.js'
 import { tutorial } from './tutorial.js'
@@ -570,7 +571,7 @@ function adjust(step) {
 }
 
 function show(title, body, buttons = []) {
-  dialog.classList.remove('book', 'friends')
+  dialog.classList.remove('book', 'friends', 'visiting')
   dialog.scrollTop = 0
   text('heading', title)
   const content = get('content')
@@ -656,8 +657,8 @@ const ui = {
   book: openBook,
   station: openStation,
   rounds: () => rounds,
-  visit: () => openBook('Stadt'),
-  route: () => '',
+  visit: (p) => visit(ui, p),
+  route: () => routeDetails(city),
   city: () => city,
   show,
   save,

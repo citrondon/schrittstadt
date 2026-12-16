@@ -145,7 +145,7 @@ def install(profile, device):
         profile != "default"
         and not (DATA / "device").exists()
         and (DATA / "watch.token").exists()
-        and "package:" in watch("shell", "pm", "path", "de.schrittstadt")
+        and "package:" in watch("shell", "pm", "list", "packages", "de.schrittstadt")
     ):
         raise ValueError("Vorhandene Uhr zuerst im ursprünglichen Profil bestätigen.")
     if "Success" not in watch("install", "-r", str(APK), timeout=90):

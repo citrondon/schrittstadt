@@ -62,3 +62,31 @@ test('Only known fields, names, map cells and monotone motion curves can enter a
     assert.throws(() => validateCard(card))
   }
 })
+import { visitorWorld } from '../dist/visits.js'
+test('Read-only visitor scene, once-only route with four rewards across reloads and reimports', (t) => {
+  t.mock.method(Math, 'random', () => 0.9)
+  const source = city(),
+    home = city()
+  credit(home, 5000)
+  const card = cardFor(source, profile)
+  const me = { publicId: crypto.randomUUID() }
+  importCard(home, me, card)
+  const visitor = visitorWorld(card)
+  visitor.plots[2015].level = 3
+  assert.equal(card.plots[0][2], 1)
+  assert.equal(source.plots[2015].level, 1)
+  const baseline = structuredClone(home)
+  home.tradeRoute = { meters: 0, deliveries: 0 }
+  for (const m of [5499, 5500, 7000]) {
+    credit(home, m)
+    credit(baseline, m)
+    importCard(home, me, structuredClone(card))
+  }
+  assert.deepEqual(home.tradeRoute, { meters: 0, deliveries: 4 })
+  assert.equal(home.meters, 7000)
+  for (const k of ['Holz', 'Stein', 'Nahrung', 'Gold'])
+    assert.equal(home.stock[k] - baseline.stock[k], k === 'Gold' ? 15 : 5)
+  checkWorld(JSON.parse(JSON.stringify(home)))
+  home.tradeRoute.meters = Infinity
+  assert.throws(() => checkWorld(home))
+})
