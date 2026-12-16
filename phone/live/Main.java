@@ -1,0 +1,184 @@
+package de.schrittstadt;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.net.*;
+import android.os.*;
+import android.view.View;
+import android.widget.*;
+import java.net.Inet4Address;
+import java.util.Locale;
+import java.util.concurrent.*;
+
+public class Main extends Activity {
+    private SharedPreferences prefs;
+    private ConnectivityManager manager;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private TextView status, counter, address;
+    private Button start, pause, stop, pair, upload;
+    private EditText code;
+    private boolean busy;
+    private volatile long nextSync;
+    private String notice = "";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("receiver", MODE_PRIVATE);
+        manager = getSystemService(ConnectivityManager.class);
+        setContentView(R.layout.live);
+        status = findViewById(R.id.status);
+        counter = findViewById(R.id.counter);
+        address = findViewById(R.id.address);
+        code = findViewById(R.id.code);
+        pair = findViewById(R.id.pair);
+        start = findViewById(R.id.start);
+        pause = findViewById(R.id.pause);
+        stop = findViewById(R.id.stop);
+        upload = findViewById(R.id.upload);
+        if (!Walk.active) Journal.recover(this);
+        pair.setOnClickListener(v -> connect(false));
+        upload.setOnClickListener(v -> connect(true));
+        start.setOnClickListener(v -> {
+            if (checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 2);
+            else begin();
+        });
+        pause.setOnClickListener(v -> command("pause"));
+        stop.setOnClickListener(v -> command("end"));
+    }
+
+    private void begin() {
+        notice = "";
+        nextSync = 0;
+        start.setEnabled(false);
+        startForegroundService(new Intent(this, Walk.class));
+    }
+
+    private void command(String action) {
+        if (Walk.active && !Walk.ending) startService(new Intent(this, Walk.class).setAction(action));
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) begin();
+        else notice = "Bitte körperliche Aktivität in den App-Berechtigungen erlauben.";
+    }
+
+    private Network wifi() {
+        for (Network network : manager.getAllNetworks()) {
+            NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) return network;
+        }
+        return null;
+    }
+
+    private String localAddress() {
+        Network network = wifi();
+        LinkProperties links = network == null ? null : manager.getLinkProperties(network);
+        if (links != null) {
+            for (LinkAddress link : links.getLinkAddresses())
+                if (link.getAddress() instanceof Inet4Address && link.getAddress().isSiteLocalAddress())
+                    return link.getAddress().getHostAddress();
+        }
+        return "Bitte mit dem WLAN des PCs verbinden";
+    }
+
+    private void connect(boolean retry) {
+        if (busy || Walk.active) return;
+        Network network = wifi();
+        if (network == null) {
+            nextSync = SystemClock.elapsedRealtime() + 8000;
+            notice = "Bitte WLAN verbinden.";
+            return;
+        }
+        String input = code.getText().toString();
+        busy = true;
+        nextSync = SystemClock.elapsedRealtime() + 8000;
+        notice = retry ? "Übertrage Runde …" : "Verbinde mit PC …";
+        render();
+        worker.execute(() -> {
+            String result;
+            try {
+                if (retry) {
+                    Sender sender = new Sender(prefs);
+                    boolean done = Journal.upload(this, sender, network);
+                    result = done ? "Alle Runden gesichert." : "Warte auf Bestätigung vom PC …";
+                    if (!done) nextSync = SystemClock.elapsedRealtime() + 2000;
+                } else {
+                    Pairing.pair(network, input, prefs, Journal.pending(this).length > 0);
+                    result = "Verbunden. Du kannst jetzt starten.";
+                }
+            } catch (IllegalStateException pending) {
+                result = "Zuerst offene Runden mit dem bisherigen PC abgleichen.";
+            } catch (IllegalArgumentException invalid) {
+                result = "Bitte den vollständigen Kopplungscode eingeben.";
+            } catch (Exception error) {
+                result = retry ? "Bitte Empfang am PC und WLAN prüfen."
+                    : "Kopplung fehlgeschlagen. Prüfe Code, WLAN und TCP-Port 8732 am PC.";
+            }
+            String message = result;
+            runOnUiThread(() -> {
+                busy = false;
+                notice = message;
+                if (!retry) code.setText("");
+                render();
+            });
+        });
+    }
+
+    private void render() {
+        boolean active = Walk.active;
+        boolean paired = prefs.contains("pin");
+        int pending = Journal.pending(this).length;
+        String host = prefs.getString("host", "");
+        address.setText("Deine WLAN-Adresse · " + localAddress());
+        String info = notice.isEmpty() ? Walk.message : notice;
+        if (active) info = Walk.message;
+        else if (notice.isEmpty() && Walk.elapsed == 0)
+            info = paired ? "Am PC Empfang aktivieren, dann starten." : "Erst mit deinem PC koppeln.";
+        status.setText((paired ? "PC " + host + "\n" : "") + info);
+        counter.setText(String.format(Locale.GERMANY, "%,d Schritte · %.0f m", Walk.steps, Walk.steps * Walk.stride / 100));
+        start.setVisibility(active || !paired ? View.GONE : View.VISIBLE);
+        start.setEnabled(!busy && !Walk.ending);
+        pause.setVisibility(active ? View.VISIBLE : View.GONE);
+        pause.setText(Walk.paused ? "Weiter" : "Pause");
+        stop.setVisibility(active ? View.VISIBLE : View.GONE);
+        stop.setEnabled(!Walk.ending);
+        upload.setVisibility(!active && pending > 0 ? View.VISIBLE : View.GONE);
+        upload.setText("Gespeicherte Runden abgleichen (" + pending + ")");
+        upload.setEnabled(!busy && paired);
+        findViewById(R.id.setup).setVisibility(active ? View.GONE : View.VISIBLE);
+        pair.setEnabled(!busy);
+        code.setEnabled(!busy);
+    }
+
+    private final Runnable tick = new Runnable() {
+        public void run() {
+            if (!busy && !Walk.active && prefs.contains("pin") && Journal.pending(Main.this).length > 0
+                    && SystemClock.elapsedRealtime() >= nextSync) {
+                connect(true);
+            }
+            render();
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    @Override protected void onResume() {
+        super.onResume();
+        tick.run();
+    }
+
+    @Override protected void onPause() {
+        ui.removeCallbacks(tick);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        worker.shutdown();
+        super.onDestroy();
+    }
+}

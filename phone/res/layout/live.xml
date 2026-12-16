@@ -1,0 +1,28 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#F4F7F1" android:fillViewport="true">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="24dp">
+        <TextView style="@style/Body" android:text="Live mit dem Handy" android:textStyle="bold"
+            android:textSize="26sp" android:drawableStart="@drawable/icon" android:drawablePadding="12dp"
+            android:gravity="center_vertical" android:layout_marginTop="16dp"/>
+        <TextView style="@style/Body" android:id="@+id/counter" android:textStyle="bold"
+            android:background="#D9EEE5" android:padding="18dp" android:textSize="21sp"/>
+        <TextView style="@style/Body" android:id="@+id/status" android:accessibilityLiveRegion="polite"/>
+        <Button style="@style/Action" android:id="@+id/start" android:text="Starten"/>
+        <Button style="@style/Action" android:id="@+id/pause" android:text="Pause"/>
+        <Button style="@style/Action" android:id="@+id/stop" android:text="Runde beenden" android:backgroundTint="#923E37"/>
+        <Button style="@style/Action" android:id="@+id/upload"/>
+        <TextView style="@style/Body" android:layout_marginTop="12dp"
+            android:text="Steck das Handy in die Hosentasche. Die App sendet Schritte und Zeit über WLAN an deinen PC, auch bei gesperrtem Bildschirm. Bei Funkstille speichert sie die Runde bis zum Abgleich."/>
+        <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Body" android:text="PC koppeln" android:textSize="20sp" android:textStyle="bold"/>
+            <TextView style="@style/Body" android:text="Öffne am PC das Uhrsymbol und wähle „Handy koppeln“. Gib dort die WLAN-Adresse ein."/>
+            <TextView style="@style/Body" android:id="@+id/address" android:textStyle="bold" android:textIsSelectable="true"/>
+            <EditText android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/code" android:hint="Kopplungscode vom PC" android:inputType="textCapCharacters|textNoSuggestions"
+                android:singleLine="true" android:maxLength="30" android:importantForAutofill="no"/>
+            <Button style="@style/Action" android:id="@+id/pair" android:text="Mit PC verbinden"/>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

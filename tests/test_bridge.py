@@ -43,3 +43,40 @@ class ArchiveTests(unittest.TestCase):
         b.acknowledge(second["id"])
         self.assertEqual(b.poll()["archive"], self.file)
         self.assertEqual(Bridge().archive(second), 202)
+
+
+class PhoneTests(unittest.TestCase):
+    def test_phone_pairing_is_scoped_single_use_and_persistent(self):
+        import base64
+        import hmac
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import bridge
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(bridge, "DATA", Path(folder)), patch.object(bridge, "PORT", 0):
+            receivers = bridge.Receivers()
+            with self.assertRaises(ValueError):
+                receivers.request("default", "phone", {"X-Phone": "8.8.8.8"})
+            with patch("bridge.socket.socket.connect"), patch("bridge.socket.socket.getsockname", return_value=("127.0.0.1", 0)):
+                setup = receivers.request("default", "phone", {"X-Phone": "192.168.1.20"})
+            current = receivers.current
+            try:
+                raw = base64.b32decode(setup["code"].replace("-", "") + "====")
+                def derive(role):
+                    return hmac.digest(raw[4:], (role + current.pin).encode(), "sha256").hex()
+                self.assertIsNone(current.pair_phone("wrong"))
+                self.assertEqual(current.pair_phone(derive("phone")), derive("server"))
+                self.assertIsNone(current.pair_phone(derive("phone")))
+                auth = ("Bearer " + derive("token")).encode()
+                self.assertTrue(current.authorized(auth))
+                self.assertTrue(current.authorized(current.auth))
+                self.assertFalse(current.authorized(b"Bearer invalid"))
+            finally:
+                current.stop()
+            reopened = Bridge()
+            reopened.start()
+            try:
+                self.assertTrue(reopened.authorized(auth))
+            finally:
+                reopened.stop()

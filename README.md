@@ -22,6 +22,10 @@ python3.12 -m venv .venv
 
 The launcher opens [Schrittstadt in your browser](http://127.0.0.1:8731/). Set your pace with **− / +**, select **Starten**, use Space to pause or resume, and select **Beenden → Runde speichern** to save. Keep using the same browser profile and address to see your saves. Manual play needs no account or watch.
 
+## Walk with an Android phone
+
+Install [Schrittstadt Import](phone/Schrittstadt-Import.apk) on Android 14 or newer. Connect the phone and PC to the same home network. Open **Live mit dem Handy** on the phone and select **Uhrsymbol → Handy koppeln** on the PC. Follow the [German setup guide](docs/android.md) to pair the devices and start a walk. No watch is required.
+
 ## Local checks
 
 Run `.venv/bin/python -B -m unittest discover -s tests` and, with Node.js 24, `node --test tests/*.mjs`. See the [release notes](RELEASE_NOTES.md) and [third-party notices](THIRD_PARTY_NOTICES.md). The project code is available under the [MIT License](LICENSE).

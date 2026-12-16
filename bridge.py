@@ -1,5 +1,7 @@
 """One private HTTPS sensor endpoint. Browser controls stay on loopback."""
 
+import base64
+import socket
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -140,10 +142,17 @@ class Receiver(BaseHTTPRequestHandler):
 
     def do_POST(self):
         bridge = self.server.bridge
+        if self.path == "/phone":
+            proof = self.headers.get("X-Proof", "")
+            reply = bridge.pair_phone(proof)
+            self.send_response(204 if reply else 403)
+            if reply:
+                self.send_header("X-Proof", reply)
+                self.send_header("X-Stride", bridge.stride)
+            self.end_headers()
+            return
         auth = self.headers.get("Authorization", "")
-        if self.path not in ("/sample", "/archive") or not hmac.compare_digest(
-            auth.encode(), bridge.auth
-        ):
+        if self.path not in ("/sample", "/archive") or not bridge.authorized(auth.encode()):
             self.send_error(403)
             return
         try:
@@ -201,6 +210,63 @@ class Bridge:
         self.world = self.camera = ""
         self.gesture = "0"
         self.stride = "70"
+        self.phone_auth = None
+        self.pair_key = None
+        self.pair_until = 0
+
+    def authorized(self, value):
+        return hmac.compare_digest(value, self.auth) or (
+            self.phone_auth is not None and hmac.compare_digest(value, self.phone_auth)
+        )
+
+    def phone_code(self, profile, phone):
+        # Routing to the handset selects the right LAN even with VPN or USB tethering.
+        try:
+            ip = ipaddress.IPv4Address(phone)
+        except ipaddress.AddressValueError:
+            raise ValueError("Bitte eine gültige WLAN-Adresse eingeben.") from None
+        if not any(ip in ipaddress.ip_network(net) for net in
+                   ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            raise ValueError("Bitte die WLAN-Adresse aus der Handy-App eingeben.")
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            route.connect((str(ip), PORT))
+            address = route.getsockname()[0]
+        if self.server and self.server.server_address[0] != address:
+            raise ValueError("Empfang beenden und mit der Handy-Adresse erneut starten.")
+        if not self.server:
+            provision(address, profile)
+            self.start(profile)
+        with self.lock:
+            self.pair_key = secrets.token_bytes(8)
+            self.pair_until = time.monotonic() + 180
+            data = socket.inet_aton(address) + self.pair_key
+            code = base64.b32encode(data).decode().rstrip("=")
+            return {
+                "code": "-".join(code[i : i + 4] for i in range(0, len(code), 4)),
+                "host": address,
+            }
+
+    def pair_phone(self, proof):
+        # Both endpoints bind their proof to the exact TLS certificate. The
+        # shared code and the resulting bearer token never cross this endpoint.
+        with self.lock:
+            if not self.server or not self.pair_key or time.monotonic() >= self.pair_until:
+                return None
+
+            def derive(role):
+                return hmac.digest(self.pair_key, (role + self.pin).encode(), "sha256").hex()
+
+            if not hmac.compare_digest(proof.encode(), derive("phone").encode()):
+                return None
+            token = derive("token")
+            temporary = self.phone_path.with_suffix(".tmp")
+            temporary.touch(mode=0o600)
+            temporary.write_text(token)
+            temporary.replace(self.phone_path)
+            self.phone_auth = ("Bearer " + token).encode()
+            reply = derive("server")
+            self.pair_key = None
+            return reply
 
     def start(self, profile="default"):
         with self.lock:
@@ -211,6 +277,12 @@ class Bridge:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             folder = profile_dir(profile)
             context.load_cert_chain(folder / CERT.name, folder / KEY.name)
+            self.pin = hashlib.sha256(ssl.PEM_cert_to_DER_cert((folder / CERT.name).read_text())).hexdigest()
+            self.phone_path = folder / "phone.token"
+            self.phone_auth = None
+            self.pair_key = None
+            if self.phone_path.exists():
+                self.phone_auth = ("Bearer " + self.phone_path.read_text()).encode()
             self.auth = ("Bearer " + (folder / TOKEN.name).read_text()).encode()
             address = str(ipaddress.IPv4Address((folder / HOST.name).read_text()))
             server = SecureServer((address, PORT), Receiver)
@@ -302,6 +374,8 @@ class Bridge:
             )
             return {
                 "active": bool(self.server),
+                "pairing": self.pair_key is not None and time.monotonic() < self.pair_until,
+                "paired": self.pair_key is None and self.phone_auth is not None,
                 "sample": self.latest,
                 "archive": archive,
                 "camera": self.camera,
@@ -323,13 +397,17 @@ class Receivers:
         profile_dir(profile)
         with self.lock:
             if self.owner != profile:
-                if self.current.server or command != "start":
+                if self.current.server or command not in ("start", "phone"):
                     raise ValueError(
                         "Empfang in einem anderen Profil aktiv oder beendet."
                     )
                 self.owner = profile
                 self.current = Bridge()
             b = self.current
+            if command == "phone":
+                result = b.phone_code(profile, headers.get("X-Phone", ""))
+                b.poll(headers)
+                return result
             if command == "start":
                 b.start(profile)
             elif command == "stop":

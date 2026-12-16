@@ -226,6 +226,13 @@ def handle(profile, command, data):
             return {"paired": True}
         if command == "install":
             return install(profile, data.get("address"))
+        if command == "phone-firewall":
+            device = endpoint(f"{data.get('phone')}:{PORT}")
+            host = address_for(device)
+            if data.get("host") != host:
+                raise ValueError("PC-Adresse hat sich geändert. Bitte neu koppeln.")
+            firewall(device, host)
+            return {"ok": True}
         if command in ("probe", "firewall"):
             device = endpoint((directory / "watch-address").read_text())
             host = str(ipaddress.IPv4Address((directory / "address").read_text()))

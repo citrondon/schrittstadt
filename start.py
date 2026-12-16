@@ -77,7 +77,9 @@ class Game(SimpleHTTPRequestHandler):
                 result = {"ok": True}
             elif self.path.startswith("/setup/"):
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 <= length <= 1024 or bridge.current.server:
+                if not 0 <= length <= 1024 or (
+                    bridge.current.server and self.path != "/setup/phone-firewall"
+                ):
                     raise ValueError("Bitte zuerst den Empfang beenden.")
                 body = json.loads(self.rfile.read(length) or b"{}")
                 if not isinstance(body, dict):
@@ -91,7 +93,7 @@ class Game(SimpleHTTPRequestHandler):
                 self.send_error(404)
                 return
         except FileNotFoundError:
-            result = {"error": "Bitte die Uhr zuerst über den Assistenten einrichten."}
+            result = {"error": "Bitte zuerst das Handy koppeln oder die Uhr einrichten."}
         except (ValueError, subprocess.TimeoutExpired) as error:
             result = {
                 "error": str(error)

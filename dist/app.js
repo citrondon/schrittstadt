@@ -7,12 +7,12 @@ import { visit, routeDetails } from './visits.js'
 import { station } from './station.js'
 import { partnerRace } from './exchange.js'
 import { tutorial } from './tutorial.js'
-import { watchWizard } from './wizard.js'
+import { local, watchWizard } from './wizard.js'
 import { profiles, profilePanel } from './profiles.js'
 import { dragonRank, localAction } from './frontier.js'
 import { catchUp, lineup, lanes, phase, phases } from './universe.js'
 import { growDay } from './life.js'
-import { applyImport, replay, overlap } from './sync.js'
+import { applyImport, replay, overlap, healthRound, importHealth } from './sync.js'
 import { upgradeWorld, expedition, journal, hatchLeft, checkWorld } from './journey.js'
 import { makeViews } from './views.js'
 import { paintIcon } from './icons.js'
@@ -305,7 +305,7 @@ function setButtons() {
     get('mode').hidden = false
     text(
       'mode',
-      !run ? 'Auf der Uhr starten' : stale ? 'Uhr offline' : running() ? 'Uhr · live' : 'Uhr · Pause',
+      !run ? 'Am Gerät starten' : stale ? 'Gerät offline' : running() ? 'Sensor · live' : 'Sensor · Pause',
     )
     action(other, 'stop', run ? 'Beenden' : 'Abbrechen')
     return
@@ -639,7 +639,7 @@ function showStats() {
       row('Rennsiege', stats.wins) +
       row('Gespeicherte Runden', rounds.length) +
       last +
-      (latest ? '<h3>Letzte Uhrenrunde</h3>' + summary(latest, row) : ''),
+      (latest ? '<h3>Letzte Live-Runde</h3>' + summary(latest, row) : ''),
     [['Trainingschronik', () => openBook('Chronik')]],
   )
   if (latest) graph(latest)
@@ -948,8 +948,8 @@ function secondary() {
       return
     }
     show(
-      'Uhrenrunde beenden?',
-      '<p>Beende das Training auch auf der Uhr. Hier kannst du den zuletzt empfangenen Stand speichern.</p>' +
+      'Live-Runde beenden?',
+      '<p>Beende das Training auch auf dem Gerät. Hier kannst du den zuletzt empfangenen Stand speichern.</p>' +
         row('Strecke', meters(sample(run).meters)),
       [
         ['Runde speichern', finish, 'primary'],
@@ -1157,19 +1157,69 @@ if (navigator.locks) {
     await new Promise((resolve) => window.addEventListener('pagehide', resolve, { once: true }))
   })
 } else init()
+function showHealth() {
+  show(
+    'Health Connect',
+    '<p>Wähle in „Schrittstadt Import“ auf dem Handy eine Runde aus.</p>' +
+      '<label class="row">Rundencode<input id="healthCode" maxlength="24" autocomplete="off" spellcheck="false"></label>' +
+      '<p id="healthInfo" role="status"></p>' +
+      '<p>Die Dauer enthält Pausen. Das Spiel schätzt Tempo und Schritte aus Strecke und Zeit.</p>',
+    [['Runde übernehmen', commit, 'primary']],
+  )
+  const input = get('healthCode')
+  const button = get('content').querySelector('button.action')
+  button.disabled = true
+  input.oninput = () => {
+    button.disabled = true
+    try {
+      const round = healthRound(input.value, rounds)
+      text('healthInfo', new Date(round.date).toLocaleString('de-DE') + ' · ' +
+        meters(sample(round).meters) + ' · ' + time(round.elapsed))
+      button.disabled = false
+    } catch (error) {
+      text('healthInfo', input.value ? error.message : '')
+    }
+  }
+  input.focus()
+  async function commit() {
+    if (!ready || run || finishing || connecting || listening || button.disabled) return
+    finishing = true
+    button.disabled = true
+    input.disabled = true
+    setButtons()
+    try {
+      const next = importHealth(city, rounds, input.value)
+      await db.sync(next.history, next.city)
+      city = next.city
+      rounds = next.history
+      stats = totals(rounds)
+      previousLevel = levelFor(city.meters)
+      close()
+      notify('Health Connect · Runde gespeichert')
+    } catch {
+      input.disabled = false
+      button.disabled = false
+      if (input.isConnected) text('healthInfo', 'Speichern fehlgeschlagen. Bitte erneut versuchen.')
+    } finally {
+      finishing = false
+      setButtons()
+    }
+  }
+}
+
 function showWatch() {
   if (run && !run.watch) {
     show(
       'Pixel Watch',
-      '<p>Beende zuerst die aktuelle Runde. Danach kannst du ein Training auf der Uhr starten.</p>',
+      '<p>Beende zuerst die aktuelle Runde. Danach kannst du ein Training auf dem Handy oder der Uhr starten.</p>',
       [['Zurück', nav.previous]],
     )
     return
   }
   if (watchMode()) {
     const explanation = run
-      ? 'Die Uhr überträgt Puls und Schritte. Bei Funkstille wartet das Spiel auf neue Daten.'
-      : 'Öffne Schrittstadt auf der Uhr und tippe auf Starten.'
+      ? 'Das Gerät überträgt deine Schritte. Bei Funkstille wartet das Spiel auf neue Daten.'
+      : 'Tippe am Handy oder auf der Uhr auf „Starten“.'
     show(
       'Pixel Watch',
       '<p>' + explanation + '</p>' + row('Schrittlänge', (run?.watch.stride ?? stride) + ' cm'),
@@ -1189,18 +1239,36 @@ function showWatch() {
     : ''
   show(
     'Pixel Watch',
-    '<p>Uhr und PC ins gleiche WLAN bringen. Empfang einschalten, dann auf der Uhr „Starten“ antippen. Beim ersten Mal Bewegung und Puls erlauben.</p>' +
+    '<p>Handy oder Uhr mit dem Netzwerk des PCs verbinden. Nach der Kopplung den Empfang aktivieren und am Gerät „Starten“ antippen.</p>' +
       '<label class="row">Schrittlänge in cm<input id="stride" type="number" min="20" max="160" step="0.1" value="' +
       stride +
       '"></label>' +
       '<label class="row">Gewicht in kg für Aktiv-kcal<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="optional"></label>' +
       calibration +
-      '<p>Tempo und Strecke werden geschätzt. Puls und Schritte werden mit deiner Runde in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
+      '<p>Tempo und Strecke werden geschätzt. Schritte und verfügbarer Puls werden in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
     [
-      ['Empfang aktivieren', connectWatch, 'primary'],
+      ['Empfang aktivieren', () => connectWatch(), 'primary'],
+      ['Handy koppeln', () => {
+        get('phoneSetup').hidden = false
+        get('phoneAddress').focus()
+      }],
+      ['Health Connect', () => nav.enter('health', showHealth)],
       ['Uhr einrichten & prüfen', () => nav.enter('wizard', () => watchWizard(ui, profile, nav.previous))],
     ],
   )
+  get('watchInfo').insertAdjacentHTML('beforebegin',
+    '<section id="phoneSetup" hidden><h3>Android-Handy koppeln</h3>' +
+    '<p>Öffne „Schrittstadt Import“ → „Live mit dem Handy“. Eine neue Kopplung ersetzt das bisherige Handy dieses Profils.</p>' +
+    '<label class="row">WLAN-Adresse des Handys<input id="phoneAddress" placeholder="192.168.1.23" maxlength="15" required></label>' +
+    '<button class="action primary" id="phonePair">Code anzeigen</button></section>')
+  get('phonePair').onclick = () => {
+    const address = get('phoneAddress').value.trim()
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(address)) {
+      text('watchInfo', 'Gib die WLAN-Adresse aus der Handy-App ein.')
+      return
+    }
+    connectWatch(address)
+  }
   nav.guard(() =>
     ['weight', 'actual', 'stride'].some((id) => get(id) && get(id).value !== get(id).defaultValue),
   )
@@ -1210,7 +1278,7 @@ function showWatch() {
     }
 }
 
-async function connectWatch() {
+async function connectWatch(phone = '') {
   if (connecting || listening || !ready || finishing || (run && !run.watch)) return
   const input = get('stride')
   if (input && dialog.open) {
@@ -1226,9 +1294,30 @@ async function connectWatch() {
   connecting = true
   setButtons()
   try {
-    await receiver('start')
+    const setup = phone
+      ? await receiver('phone', '', false, { 'X-Phone': phone, 'X-Stride': String(stride) })
+      : await receiver('start')
     listening = true
     if (dialog.open) close()
+    if (phone) {
+      show('Handy koppeln',
+        '<p>Gib diesen Code innerhalb von drei Minuten in „Live mit dem Handy“ ein.</p>' +
+        '<h3 id="phoneCode"></h3><p id="pairInfo" role="status">Warte auf dein Handy …</p>',
+        [
+          ['Firewall-Freigabe prüfen', async () => {
+            const status = get('pairInfo')
+            if (!confirm('TCP-Port 8732 für ' + phone + ' an ' + setup.host + ' freigeben?')) return
+            try {
+              await local('/setup/phone-firewall', profile, { phone, host: setup.host })
+              status.textContent = 'Freigabe eingerichtet. Verbinde das Handy erneut.'
+            } catch (error) {
+              status.textContent = error.message
+            }
+          }],
+          ['Empfang beenden', secondary],
+        ])
+      text('phoneCode', setup.code)
+    }
     pollWatch()
   } catch (error) {
     if (dialog.open && get('watchInfo')) text('watchInfo', error.message)
@@ -1269,13 +1358,13 @@ async function receiveArchive(file) {
       await receiver('ack', '', false, { 'X-Archive': file.id })
       notify(
         decision === 'discard'
-          ? 'Uhrenrunde verworfen'
+          ? 'Live-Runde verworfen'
           : decision === 'merge'
             ? 'Puls und Schritte ergänzt'
-            : 'Uhrenrunde gesichert · ' + meters(sample(r).meters),
+            : 'Live-Runde gesichert · ' + meters(sample(r).meters),
       )
     } catch {
-      notify('Abgleich unterbrochen. Die Runde bleibt auf der Uhr.')
+      notify('Abgleich unterbrochen. Die Runde bleibt auf dem Gerät.')
     } finally {
       finishing = deciding = false
       setButtons()
@@ -1287,8 +1376,8 @@ async function receiveArchive(file) {
   nav.clear()
   show(
     'Gleiche Runde?',
-    row('Uhr', info(r)) +
-      '<p>Beim Zusammenführen bleiben Strecke und Zeit am PC erhalten. Schritte und Puls kommen von der Uhr.</p>',
+    row('Gerät', info(r)) +
+      '<p>Beim Zusammenführen bleiben Strecke und Zeit am PC erhalten. Schritte und verfügbarer Puls kommen vom Gerät.</p>',
     [
       ...options.map((index) => [
         'Ergänzen · ' + info(rounds[index]),
@@ -1296,7 +1385,7 @@ async function receiveArchive(file) {
         'primary',
       ]),
       ['Getrennt zählen', () => commit('new')],
-      ['Uhrenrunde verwerfen', () => commit('discard')],
+      ['Live-Runde verwerfen', () => commit('discard')],
       [
         'Später',
         () => {
@@ -1338,6 +1427,15 @@ async function pollWatch() {
     if (!listening || deciding) return
     if (!state.active) state = await receiver('start')
     if (!listening) return
+    if (dialog.open && get('phoneCode') && !state.pairing) {
+      if (state.paired) {
+        close()
+        notify('Handy verbunden · Jetzt am Handy starten', 6000)
+      } else {
+        text('phoneCode', 'Code abgelaufen')
+        text('pairInfo', 'Beende den Empfang und erstelle einen neuen Code.')
+      }
+    }
     if (state.archive && !finishing) {
       const file = state.archive
       if (city.watchSync.done.includes(file.id)) {
@@ -1368,7 +1466,7 @@ async function pollWatch() {
     if (packet && !deciding && !finishing && listening) {
       if (!run) begin(false)
       if (packet.id !== run.watch?.id && run.watch) {
-        notify('Andere Uhrenrunde erkannt. Zuerst die alte Runde speichern.')
+        notify('Andere Live-Runde erkannt. Zuerst die alte Runde speichern.')
         stale = true
       } else {
         const changed = record(run, packet, stride)
