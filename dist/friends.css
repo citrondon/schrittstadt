@@ -59,3 +59,17 @@ dialog .action {
   padding-block: 0.3em;
   overflow-wrap: anywhere;
 }
+#guide8 {
+  background: #29254d;
+  color: var(--yellow);
+  border: 2px solid #ffc657;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font: 400 clamp(16px, 1.8vw, 28px) / 1 Jersey;
+}
+.friendsForm a {
+  color: var(--aqua);
+}
+.cinema #guide8 {
+  display: none;
+}

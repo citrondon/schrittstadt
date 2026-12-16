@@ -1,3 +1,4 @@
+import { tutorial } from './tutorial.js'
 import { watchWizard } from './wizard.js'
 import { profiles, profilePanel } from './profiles.js'
 import { dragonRank, localAction } from './frontier.js'
@@ -270,6 +271,7 @@ function celebrate(message, fireworks = false) {
 }
 function setButtons() {
   const automatic = watchMode()
+  get('guide8').disabled = demo || !ready || finishing
   get('watch').disabled = !ready || finishing || connecting
   get('watch').setAttribute('aria-pressed', String(automatic))
   start.hidden = get('minus').hidden = get('plus').hidden = automatic
@@ -644,6 +646,10 @@ function showGoals() {
 }
 const busy = () => !ready || !!run || listening || connecting || finishing
 const ui = {
+  close,
+  watch: showWatch,
+  book: openBook,
+  station: () => openBook('Stadt'),
   city: () => city,
   show,
   save,
@@ -669,6 +675,8 @@ function openProfiles() {
   profilePanel(ui, registry).home()
 }
 get('profile').onclick = openProfiles
+const tour = tutorial(ui, registry)
+get('guide8').onclick = () => tour.open()
 function showMenu() {
   show(
     'Spielmenü',
@@ -683,7 +691,12 @@ function showMenu() {
       row('Stadtzeitung · Atlas · Zeitenstraße', 'Z · K · 8') +
       '<p>Wähle unter Training deinen Gegner. Nach gleicher Zeit zählt die längere Strecke.</p>',
     [
-      ...(!demo ? [['Spielerprofile · ' + profile.player, openProfiles]] : []),
+      ...(!demo
+        ? [
+            ['Spielerprofile · ' + profile.player, openProfiles],
+            ['Rundgang', () => tour.open()],
+          ]
+        : []),
       ['Stadt & Spielwelt', () => openBook('Stadt'), 'primary'],
       ['Stadtviertel, Tiefsee & Königreiche', () => openBook('Stadtviertel')],
       ['Universum & Stadt-TV', () => openBook('Planet')],
@@ -1028,6 +1041,7 @@ async function init() {
       if (!run) notify(city.name + ' hat Neuigkeiten · Zeitung mit Z öffnen', 5500)
     }
     accountAbsence()
+    tour.init(!loaded && !history.length && !active)
     if (run?.watch) connectWatch()
     lastUpdate = performance.now()
     setButtons()

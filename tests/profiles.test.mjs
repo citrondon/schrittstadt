@@ -18,3 +18,17 @@ test('Original storage stays in place and new identities have independent settin
   assert.deepEqual(profiles(storage).current, first.current)
   assert.ok(!validName('<b>'))
 })
+import { plant } from '../dist/tutorial.js'
+import { fresh } from '../dist/city.js'
+import { upgradeWorld, checkWorld } from '../dist/journey.js'
+test('Tutorial builds a real park at the normal price and cannot overdraw', () => {
+  const c = upgradeWorld(fresh()),
+    n = Object.keys(c.plots).length
+  assert.ok(plant(c))
+  assert.equal(Object.keys(c.plots).length, n + 1)
+  assert.equal(c.stock.Holz, 24)
+  assert.equal(c.stock.Gold, 48)
+  c.stock.Gold = 0
+  assert.ok(!plant(c))
+  checkWorld(c)
+})
