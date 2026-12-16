@@ -34,12 +34,6 @@ export function livingBook(ui, canvas) {
     sector = 0,
     watched = false,
     owner
-  const nav = (c, current) =>
-    '<div class="lifeNav">' +
-    b('‹ Stadt', () => open('Stadt')) +
-    b('Universum', () => open('Planet')) +
-    lifePages.map((n, i) => b(n, () => open(n), i === current ? 'chosen' : '')).join('') +
-    '</div>'
   function init(c) {
     if (owner === c.life) return
     owner = c.life
@@ -62,7 +56,6 @@ export function livingBook(ui, canvas) {
       n = d.stories.length,
       first = d.stories[0]
     return (
-      nav(c, 0) +
       line(
         b(
           '‹ Älter',
@@ -115,7 +108,7 @@ export function livingBook(ui, canvas) {
     const l = c.life,
       hour = atmosphere(c).hour,
       folk = l.folk
-    if (!folk.length) return nav(c, 1) + p('Noch keine Einwohner.')
+    if (!folk.length) return p('Noch keine Einwohner.')
     const i = Math.min(citizenId, folk.length - 1),
       who = folk[i],
       start = Math.floor(i / 12) * 12
@@ -148,7 +141,6 @@ export function livingBook(ui, canvas) {
       who.name,
     )
     return (
-      nav(c, 1) +
       line(
         '<span>' +
           c.people +
@@ -216,7 +208,6 @@ export function livingBook(ui, canvas) {
       f = personality(c),
       locked = v.talk === Math.floor(l.walk / 250)
     return (
-      nav(c, 2) +
       cols(
         '<div class="lifeSheet"><span>Berufung · ' +
           callings[f] +
@@ -276,43 +267,40 @@ export function livingBook(ui, canvas) {
     const l = c.life,
       a = era(c),
       chosen = ages[a]
-    return (
-      nav(c, 3) +
-      cols(
-        canvas(330, 164, (g, t) => boulevard(g, c, t), null, true, 'Straße der Epochen') +
-          line(
-            b('Straße besuchen · 8', () => api.camera(8), 'go') +
-              b(
-                'Automatisch',
-                () => {
-                  l.era = -1
-                  change()
-                },
-                l.era < 0 ? 'chosen' : '',
-              ),
-          ) +
-          p(
-            'Wähle eine Epoche und sammle dort 1.000 m für ihr Wahrzeichen. Du behältst den Baufortschritt beim Wechsel. Auf der Straße kannst du Bewohner anklicken.',
-          ),
-        h(chosen[1] + ' · ' + chosen[2]) +
-          progress(l.projects[a], 1000) +
-          p(Math.floor(l.projects[a]) + ' / 1.000 m · ' + place(c, l.port).name) +
-          '<div class="ageList">' +
-          ages
-            .map(([km, name], i) =>
-              b(
-                name + '<small>' + (l.projects[i] >= 1000 ? '✓ ' : '') + km + ' km</small>',
-                () => {
-                  l.era = i
-                  change()
-                },
-                i === a ? 'chosen' : '',
-                !api.demo() && i > ageAt(c),
-              ),
-            )
-            .join('') +
-          '</div>',
-      )
+    return cols(
+      canvas(330, 164, (g, t) => boulevard(g, c, t), null, true, 'Straße der Epochen') +
+        line(
+          b('Straße besuchen · 8', () => api.camera(8), 'go') +
+            b(
+              'Automatisch',
+              () => {
+                l.era = -1
+                change()
+              },
+              l.era < 0 ? 'chosen' : '',
+            ),
+        ) +
+        p(
+          'Wähle eine Epoche und sammle dort 1.000 m für ihr Wahrzeichen. Du behältst den Baufortschritt beim Wechsel. Auf der Straße kannst du Bewohner anklicken.',
+        ),
+      h(chosen[1] + ' · ' + chosen[2]) +
+        progress(l.projects[a], 1000) +
+        p(Math.floor(l.projects[a]) + ' / 1.000 m · ' + place(c, l.port).name) +
+        '<div class="ageList">' +
+        ages
+          .map(([km, name], i) =>
+            b(
+              name + '<small>' + (l.projects[i] >= 1000 ? '✓ ' : '') + km + ' km</small>',
+              () => {
+                l.era = i
+                change()
+              },
+              i === a ? 'chosen' : '',
+              !api.demo() && i > ageAt(c),
+            ),
+          )
+          .join('') +
+        '</div>',
     )
   }
   function atlas(c) {
@@ -490,7 +478,6 @@ export function livingBook(ui, canvas) {
             )) +
       '</div>'
     return (
-      nav(c, 4) +
       cols(left, right) +
       h('Siedlungen · ' + l.outposts.length) +
       line(

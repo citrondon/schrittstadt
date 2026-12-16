@@ -935,16 +935,6 @@ export function guide(ui) {
   }
   function demo(c) {
     return (
-      h('Schrittstadt 7.0') +
-      inline(frontierPages.map((n) => b(n, () => open(n))).join('')) +
-      inline(universePages.map((n) => b(n, () => open(n))).join('')) +
-      inline(
-        b('Zeitreise', () => open('Zeitreise'), 'go') +
-          b('Atlas', () => open('Atlas')) +
-          b('Bewohner', () => open('Bewohner')) +
-          b('Pfotenbuch', () => open('Pfotenbuch')) +
-          b('Stadtzeitung', () => open('Stadtzeitung')),
-      ) +
       h('Vorschauwerkstatt') +
       p('Eigener temporärer Spielstand. Alle Regionen und Kapitel sind offen.') +
       inline(

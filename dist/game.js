@@ -24,7 +24,7 @@ export function sample(run, elapsed = run.elapsed) {
   const event = run.changes.findLast((change) => change.at <= at)
   // Watch packets carry cumulative step counts. Never invent extra meters
   // between samples or while a radio connection is down.
-  if (run.watch && !run.watch.manual) return event
+  if (run.sampled || (run.watch && !run.watch.manual)) return event
   const duration = at - event.at
   return {
     ...(run.watch?.manual ? event : {}),
@@ -49,6 +49,7 @@ export const rivals = [
   'Sieben Tage',
   'Zieltempo',
   'Freies Gehen',
+  'Gegen meinen Freund',
 ]
 
 function pacer(speed, duration, title) {
@@ -149,9 +150,9 @@ export function totals(rounds) {
   return sum
 }
 
-export async function openSave() {
+export async function openSave(profile = 'default') {
   const db = await new Promise((resolve, reject) => {
-    const req = indexedDB.open('schrittstadt', 1)
+    const req = indexedDB.open(profile === 'default' ? 'schrittstadt' : 'schrittstadt.' + profile, 1)
     req.onupgradeneeded = () => {
       req.result.createObjectStore('rounds', { autoIncrement: true })
       req.result.createObjectStore('current')
@@ -170,6 +171,10 @@ export async function openSave() {
     })
   }
   return {
+    close: () => db.close(),
+    snapshot: (data) => transaction('readwrite', (_, current) => [current.put(data, 'before-update')]),
+    snapshotRead: async () =>
+      (await transaction('readonly', (_, current) => [current.get('before-update')]))[0],
     read: () =>
       transaction('readonly', (rounds, current) => [rounds.getAll(), current.get(1), current.get(2)]),
     migrate: (prior, city) =>

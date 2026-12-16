@@ -12,6 +12,10 @@
     <link rel="stylesheet" href="journey.css" />
     <link rel="stylesheet" href="universe.css" />
     <link rel="stylesheet" href="frontier.css" />
+    <link rel="stylesheet" href="friends.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="online.css" />
+    <link rel="stylesheet" href="menu.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -39,6 +43,7 @@
           <button id="lab" data-page="Demo-Labor" hidden>Demo-Labor</button>
         </div>
         <div class="cameraDock">
+          <button id="guide8" hidden>Rundgang</button>
           <button id="explore7" data-page="Stadtviertel" title="Stadtviertel, Tiefsee und Königreiche (B)">
             Entdecken</button
           ><button id="placeAction" hidden></button><button id="tip" hidden></button
@@ -47,21 +52,12 @@
         <canvas id="arcade" hidden width="208" height="60"></canvas>
         <div id="quip" hidden></div>
         <header>
-          <h1><i data-icon="house"></i>Schrittstadt</h1>
-          <div class="shortcuts">
-            <button data-page="Stadt">Stadt</button>
-            <button data-page="Weltkarte">Weltkarte</button>
-            <button data-page="Abenteuer">Abenteuer</button>
-            <button data-page="Sternenpost" title="Sternenpost (P)">Sternenpost</button>
-            <button data-page="Planet" title="Universum (U)">Universum</button>
-            <button data-page="Training">Training</button>
-          </div>
+          <h1><i data-icon="house"></i><button id="profile" title="Spielerprofile">Schrittstadt</button></h1>
+          <div id="quick10" aria-label="Favoriten"></div>
+          <button class="tile" id="quickButton" aria-label="Favoriten" title="Favoriten">★</button>
           <nav aria-label="Spieloptionen">
             <button id="watch" class="tile" title="Pixel Watch verbinden" aria-label="Pixel Watch verbinden">
               <i data-icon="watch"></i>
-            </button>
-            <button id="stats" class="tile" title="Statistik" aria-label="Statistik">
-              <i data-icon="chart"></i>
             </button>
             <button id="sound" class="tile" title="Ton einschalten (M)" aria-label="Ton einschalten">
               <i data-icon="mute"></i>
@@ -135,10 +131,14 @@
       </footer>
     </main>
     <dialog id="dialog" aria-labelledby="heading">
-      <div class="dialogHead">
-        <h2 id="heading"></h2>
+      <div class="dialogHead" id="dialogHead">
+        <button id="back10" class="tile" hidden aria-label="Zurück" title="Zurück (Esc)">‹</button>
+        <div class="heading10"><small id="path10"></small><h2 id="heading" tabindex="-1"></h2></div>
+        <div id="currentPin"></div>
         <button class="tile close" aria-label="Schließen" autofocus>×</button>
       </div>
+      <dialog id="pinPanel" aria-labelledby="slotTitle"></dialog>
+      <span class="sr10" role="status" id="pinNote"></span>
       <div id="content"></div>
     </dialog>
   </body>

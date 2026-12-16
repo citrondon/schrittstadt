@@ -1,3 +1,4 @@
+import { paints } from './heraldry.js'
 import { box, oval, line, glow, random, ctx } from './scenery.js'
 
 const ink = '#160f2f',
@@ -19,10 +20,22 @@ function windowPane(x, y, w, h, light) {
   box(x, y + h * 0.45, w, 1, beam)
   box(x - 2, y + h + 1, w + 4, 2, '#ac6152')
 }
-export function cottage(x, y, light, variant = 0) {
+export function cottage(x, y, light, variant = 0, design) {
+  if (design)
+    for (const side of [-1, 1])
+      for (let j = 0; j < 3; j++) {
+        const px = x + side * (34 + j * 5),
+          py = y - 2 + (j % 2)
+        const type = design.Garten
+        const h = [5, 9, 13, 4][type] + (j % 2) * 2
+        box(px, py - h, 2, h, type === 3 ? '#fff1c7' : '#4a7339')
+        oval(px + 1, py - h, type === 1 ? 1 : 3, type === 1 ? 4 : 2, paints.Garten[type])
+        if (type === 2) oval(px + 1, py - h, 1, 1, '#774036')
+        if (type === 3) box(px, py - h - 1, 1, 1, '#fff5d5')
+      }
   const rand = random(9873)
-  const wall = variant ? '#bd7763' : '#e19a6f'
-  const roof = variant ? '#45699e' : '#bf4554'
+  const wall = variant ? '#bd7763' : paints.Fassade[design?.Fassade ?? 0]
+  const roof = variant ? '#45699e' : paints.Dach[design?.Dach ?? 0]
   box(x - 39, y - 34, 78, 35, ink)
   box(x - 37, y - 34, 69, 32, '#99515a')
   box(x - 35, y - 30, 65, 26, '#b7675d')
@@ -34,10 +47,16 @@ export function cottage(x, y, light, variant = 0) {
     const start = x - 28 - Math.floor(i * 0.68)
     box(start, y - 63 + i, 53, 1, ink)
     if (i > 1) box(start + 2, y - 63 + i, 49, 1, roof)
-    if (i === 2 || i % 5 === 0) box(start + 2, y - 63 + i, 49, 1, variant ? '#6584ae' : '#ec6859')
-    if (i % 5 === 4) box(start + 2, y - 63 + i, 49, 1, variant ? '#314371' : '#84324d')
+    if (i === 2 || i % 5 === 0) box(start + 2, y - 63 + i, 49, 1, variant ? '#6584ae' : '#ffffff35')
+    if (i % 5 === 4) box(start + 2, y - 63 + i, 49, 1, variant ? '#314371' : '#26003255')
     for (let j = 1; j < 6; j++) {
-      box(start + (Math.floor(i / 5) % 2) * 4 + j * 8 - 2, y - 63 + i, 1, 1, variant ? '#35416c' : '#932847')
+      box(
+        start + (Math.floor(i / 5) % 2) * 4 + j * 8 - 2,
+        y - 63 + i,
+        1,
+        1,
+        variant ? '#35416c' : '#21092a55',
+      )
     }
   }
   box(x - 46, y - 36, 71, 5, ink)
@@ -59,19 +78,19 @@ export function cottage(x, y, light, variant = 0) {
     box(x + 13 + half, y - 64 + i, 6, 6, ink)
     box(x + 12 - half, y - 63 + i, 4, 3, roof)
     box(x + 15 + half, y - 63 + i, 4, 3, roof)
-    box(x + 12 - half, y - 63 + i, 2, 2, variant ? '#88acd4' : '#ff9670')
-    box(x + 17 + half, y - 63 + i, 2, 2, variant ? '#7993c9' : '#ef6260')
+    box(x + 12 - half, y - 63 + i, 2, 2, variant ? '#88acd4' : '#ffffff52')
+    box(x + 17 + half, y - 63 + i, 2, 2, variant ? '#7993c9' : '#ffffff30')
   }
   box(x - 6, y - 34, 3, 30, beam)
   box(x + 34, y - 34, 3, 30, beam)
   box(x - 5, y - 32, 40, 3, beam)
   box(x + 14, y - 55, 3, 23, beam)
-  for (let i = 0; i < 4; i++) box(x - 3, y - 28 + i * 6, 37, 1, '#c57962')
+  for (let i = 0; i < 4; i++) box(x - 3, y - 28 + i * 6, 37, 1, '#71394745')
   windowPane(x + 10, y - 48, 11, 11, light * 0.95)
   windowPane(x, y - 23, 9, 11, light)
   box(x + 14, y - 26, 15, 24, beam)
   box(x + 16, y - 24, 11, 22, '#251935')
-  box(x + 17, y - 23, 9, 21, '#83464b')
+  box(x + 17, y - 23, 9, 21, paints.Tür[design?.Tür ?? 0])
   box(x + 18, y - 22, 7, 9, light > 0.45 ? '#ffbf57' : '#363763')
   box(x + 21, y - 22, 1, 9, beam)
   box(x + 25, y - 11, 1, 2, '#ffe898')

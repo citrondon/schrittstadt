@@ -135,24 +135,6 @@
 .cinema #camName:hover {
   opacity: 1;
 }
-.book .tabs {
-  display: grid;
-  gap: 5px;
-}
-.tabline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.tabline small {
-  color: #8eddd5;
-  width: 65px;
-  font: 400 20px Jersey;
-}
-.book .tabs button {
-  padding: 5px 10px;
-}
 .book .illustration {
   display: block;
   width: 100%;
@@ -206,9 +188,6 @@
 .book .gallery .card {
   overflow: hidden;
 }
-.book .tabs .chosen {
-  box-shadow: 0 2px #ad622e;
-}
 .book .inline span {
   font-size: 14px;
   color: var(--aqua);
@@ -221,9 +200,6 @@
   text-overflow: ellipsis;
 }
 @media (max-width: 980px) {
-  .shortcuts button {
-    font-size: 18px;
-  }
   #trip {
     max-width: 35vw;
   }
@@ -270,19 +246,6 @@
   #tip {
     font-size: 10px;
     max-width: 34vw;
-  }
-  .tabline small {
-    display: none;
-  }
-  .book .tabs button {
-    font-size: 12px;
-    padding: 4px 6px;
-  }
-  .tabline {
-    gap: 4px;
-  }
-  .book .tabs {
-    gap: 6px;
   }
 }
 @media (max-height: 570px) {
@@ -384,33 +347,17 @@
   background: #161832;
   border-radius: 10px;
 }
-@media (max-width: 1110px) {
-  .shortcuts [data-page='Sternenpost'] {
-    display: none;
-  }
-}
-@media (min-width: 1111px) {
-  .shortcuts button {
-    font-size: clamp(20px, 1.8vw, 40px);
-  }
-}
 @media (max-width: 680px) {
   .book .postnav button {
     font-size: 13px;
     padding: 6px 8px;
   }
 }
-.lifeNav,
 .profile {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.lifeNav {
-  padding-bottom: 13px;
-  border-bottom: 1px solid #494b74;
-  margin-bottom: 16px;
 }
 .lifeSheet {
   padding: 16px;
@@ -518,13 +465,6 @@
   gap: 10px;
 }
 @media (max-width: 680px) {
-  .book .lifeNav button {
-    font-size: 13px;
-    padding: 6px 8px;
-  }
-  .book .lifeNav {
-    gap: 5px;
-  }
   .book .faces button {
     font-size: 12px;
   }

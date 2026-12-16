@@ -1,6 +1,5 @@
 import { lifePages } from './livingBook.js'
-import { frontierPages } from './frontierBook.js'
-import { universePages } from './universeBook.js'
+import { byId } from './catalog.js'
 import { guide, sections } from './guide.js'
 import { center } from './journey.js'
 import { goals, rivals, sample, fastestKm, totals } from './game.js'
@@ -13,7 +12,6 @@ import {
   catalog,
   items,
   events,
-  options,
   weatherNames,
   times,
   seasons,
@@ -91,14 +89,6 @@ const wallet = (c) =>
   '<span>EP <b>' +
   num(c.meters / 10) +
   '</b></span></div>'
-const requirements = {
-  Jacke: ['', 'Die ersten Schritte', '', 'Frühaufsteher'],
-  Hut: ['', '', 'Marathon', 'Stromanbieter'],
-  Kostüm: ['', '', 'Nachtwanderer', 'Weltenbummler'],
-  Schuhe: ['', '', 'Geisterjäger'],
-  Brille: ['', 'Kaffeeläufer'],
-  Geist: ['', '', 'Hamstermillionär'],
-}
 function regionPreview(canvas, index) {
   const before = ctx
   use(canvas.getContext('2d'))
@@ -168,8 +158,10 @@ export function createBook(api) {
   }
   function redraw(message = '') {
     const scroll = dialog.scrollTop
+    const focus = [...dialog.querySelectorAll('button,input,select')].indexOf(document.activeElement)
     notice = message
     render()
+    dialog.querySelectorAll('button,input,select')[focus]?.focus({ preventScroll: true })
     dialog.scrollTop = scroll
   }
   function change(message = '') {
@@ -179,6 +171,9 @@ export function createBook(api) {
   }
   function open(name, person, destination) {
     if (!api.ready()) return
+    api.navigate(name, () => paintPage(name, person, destination))
+  }
+  function paintPage(name, person, destination) {
     if (!available(api.city(), selected))
       selected = emptyPlot(api.city()) ?? Number(Object.keys(api.city().plots)[0])
     if (Number.isInteger(person)) {
@@ -229,6 +224,7 @@ export function createBook(api) {
         Math.floor(c.meters / (page === 'Sternenpost' ? 1 : page === 'Höhlen' ? 10 : 50)),
       ].join('/')
     if (
+      get('pinPanel').open ||
       sig === mark ||
       dialog.querySelector('input:focus,select:focus') ||
       (page === 'Hamster' && get('petName')?.value !== c.name)
@@ -258,39 +254,13 @@ export function createBook(api) {
       settings,
       ...extra.pages,
     ][pages.indexOf(page)]
-    const names = api.demo() ? pages : pages.slice(0, -1)
-    const groups = [
-      ['Entdecken', ...frontierPages],
-      ['Kosmos', ...universePages],
-      ['Leben', ...lifePages],
-      ['Welt', 'Stadt', 'Weltkarte', 'Verkehr', 'Zuhause', 'Forschung'],
-      ['Reise', 'Abenteuer', 'Sternenpost', 'Höhlen', 'Quests', 'Minispiele', 'Museum', 'Erfolge', 'Album'],
-      ['Freunde', 'Hamster', 'Team', 'Tiere', 'Inventar'],
-      ['Spiel', 'Training', 'Chronik', 'Kamera', 'Einstellungen', 'Demo-Labor'],
-    ]
-    const tabs = groups
-      .map(
-        ([group, ...list]) =>
-          '<div class="tabline"><small>' +
-          group +
-          '</small>' +
-          list
-            .filter((n) => names.includes(n))
-            .map((name) => button(name, () => open(name), page === name ? 'chosen' : ''))
-            .join('') +
-          '</div>',
-      )
-      .join('')
-    const postal = ['Sternenpost', 'Briefkasten', 'Himmelsgarten', 'Höhlen'].includes(page)
     const html =
-      (postal || frontierPages.includes(page) || universePages.includes(page) || lifePages.includes(page)
-        ? ''
-        : '<div class="tabs">' + tabs + '</div>') +
       (api.demo() ? '<div class="intro">Demo ×20 · Änderungen gelten nur für diese Vorschau.</div>' : '') +
       (notice ? '<p class="flash" role="status">' + escapeText(notice) + '</p>' : '') +
       content(c)
-    api.show(page, html)
+    api.show(page === 'Training' ? 'Gegner & Zieltempo' : byId.get(page)?.label || page, html)
     dialog.classList.add('book')
+    if (page === 'Hamster') api.guard(() => get('petName')?.value !== c.name)
     for (const paint of after) paint()
   }
   function town(c) {
@@ -575,6 +545,7 @@ export function createBook(api) {
       'Mittlere Dauer und Geschwindigkeit',
       'Ein Kilometer in deinem Tempo',
       'Ohne Vergleich',
+      c.partner?.ghost ? escapeText(c.partner.player) : 'Am Bahnhof einen Laufgeist importieren',
     ]
     return (
       button('Multiversum · fünf Gegner', () => open('Multiversum'), 'go') +
@@ -588,7 +559,7 @@ export function createBook(api) {
               change()
             },
             c.rival === i ? 'chosen' : '',
-            i === 3 && !Number.isFinite(best),
+            (i === 3 && !Number.isFinite(best)) || (i === 7 && !c.partner?.ghost),
           ),
         )
         .join('') +
@@ -608,7 +579,8 @@ export function createBook(api) {
       '<h3>Expedition</h3><div class="inline">' +
       button(worlds[c.region][1] + ' · Weltkarte', () => open('Weltkarte')) +
       button('Pixel Watch', api.watch) +
-      button('Statistik', () => open('Chronik')) +
+      button('Statistik', api.stats) +
+      button('Trainingschronik', () => open('Chronik')) +
       (!api.running() ? button('Demo spielen', api.demoStart) : '') +
       button('Zur Strecke', () => dialog.close(), 'go') +
       '</div>'
@@ -681,7 +653,9 @@ export function createBook(api) {
       num(c.meters / 10) +
       ' EP · ' +
       c.awards.length +
-      ' / 10 Erfolge</p>' +
+      ' / ' +
+      achievements(c, api.rounds()).length +
+      ' Erfolge</p>' +
       achievements(c, api.rounds())
         .map(([name, _, desc]) =>
           row(
@@ -700,30 +674,9 @@ export function createBook(api) {
   }
   function closet(c) {
     return (
-      '<div class="range">' +
-      Object.entries(options)
-        .map(([key, values]) => {
-          const locked = (i) => {
-            const needed = requirements[key]?.[i]
-            if (needed && !c.awards.includes(needed)) return needed
-            if (key === 'Begleiter' && i === 2 && c.meters < 5000) return '5 km'
-            if (key === 'Begleiter' && i === 3 && !c.album.includes(3)) return 'Weißer Fuchs'
-            return ''
-          }
-          return dropdown(
-            key,
-            values.map((v, i) => v + (locked(i) && !api.demo() ? ' · ' + locked(i) : '')),
-            c.style[key],
-            key,
-            (i) => {
-              if (!api.demo() && locked(i)) return redraw('Benötigt ' + locked(i))
-              c.style[key] = i
-              change()
-            },
-          )
-        })
-        .join('') +
-      '</div><p>' +
+      button('Ankleideraum öffnen', () => api.studio(), 'go') +
+      button('Stadt gestalten', () => api.townStudio()) +
+      '<p>Probiere Looks für deine Figur und deinen Hamster aus. Du kannst drei Lieblingsoutfits speichern.</p><p>' +
       escapeText(c.bonus.filter((v) => !v.includes('|')).join(' · ')) +
       '</p>' +
       button('Ansehen', () => dialog.close(), 'go')
@@ -856,12 +809,14 @@ export function createBook(api) {
     try {
       const data = backupData(JSON.parse(await e.target.files[0].text()))
       if (
+        dialog.open &&
+        e.target.isConnected &&
         !api.running() &&
         confirm('Aktuellen Spielstand durch diese Sicherung mit ' + data.rounds.length + ' Runden ersetzen?')
       )
         await api.restore(data)
     } catch {
-      redraw('Sicherung ungültig oder Speicher nicht verfügbar.')
+      if (dialog.open && e.target.isConnected) redraw('Sicherung ungültig oder Speicher nicht verfügbar.')
     }
   })
   return open

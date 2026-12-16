@@ -1,3 +1,14 @@
+import { navigation } from './navigation.js'
+import { online } from './online.js'
+import { townStudio } from './townStudio.js'
+import { studio } from './studio.js'
+import { updatePanel, confirmUpdate } from './updates.js'
+import { visit, routeDetails } from './visits.js'
+import { station } from './station.js'
+import { partnerRace } from './exchange.js'
+import { tutorial } from './tutorial.js'
+import { watchWizard } from './wizard.js'
+import { profiles, profilePanel } from './profiles.js'
 import { dragonRank, localAction } from './frontier.js'
 import { catchUp, lineup, lanes, phase, phases } from './universe.js'
 import { growDay } from './life.js'
@@ -20,7 +31,7 @@ import {
   resultName,
 } from './game.js'
 import { toggleSound, chime, ambient } from './sound.js'
-import { receiver, record, summary, graph } from './watch.js'
+import { receiver as receive, record, summary, graph } from './watch.js'
 import { fresh, migrate, credit, atmosphere, award, finalize, events, gridStats, worlds } from './city.js'
 import { createBook } from './book.js'
 
@@ -75,7 +86,10 @@ let listening = false,
   stale = false,
   watchTimer,
   connecting = false
-let stride = Number(localStorage.getItem('stride')) || 70
+const registry = profiles(localStorage)
+const profile = registry.current
+const receiver = (cmd, m = '', v = false, h = {}) => receive(cmd, m, v, { 'X-Profile': profile.id, ...h })
+let stride = Number(localStorage.getItem(registry.strideKey)) || 70
 let weight = null
 let city = fresh(),
   realCity,
@@ -180,6 +194,9 @@ function simulate(mode, bpm, steps) {
 
 const openBook = createBook({
   camera,
+  navigate: (id, draw) => nav.enter(id, draw),
+  guard: (fn) => nav.guard(fn),
+  stats: () => nav.go('stats'),
   preview,
   simulate,
   enter: (n) => {
@@ -213,7 +230,9 @@ const openBook = createBook({
   event: triggerEvent,
   scene: () => scene,
   time,
-  watch: showWatch,
+  townStudio: () => nav.go('design'),
+  studio: () => nav.go('studio'),
+  watch: () => nav.go('watch'),
   demoStart: secondary,
   exportData() {
     advance()
@@ -229,7 +248,7 @@ const openBook = createBook({
       checkWorld(data.city)
       await db.restore(data.rounds, data.active, data.city)
       if (Number.isFinite(data.stride) && data.stride >= 20 && data.stride <= 160)
-        localStorage.setItem('stride', String(data.stride))
+        localStorage.setItem(registry.strideKey, String(data.stride))
       location.reload()
     } catch (error) {
       ready = true
@@ -265,6 +284,9 @@ function celebrate(message, fireworks = false) {
 }
 function setButtons() {
   const automatic = watchMode()
+  get('quick10').inert = !ready || finishing
+  get('quickButton').disabled = !ready || finishing
+  get('guide8').disabled = demo || !ready || finishing
   get('watch').disabled = !ready || finishing || connecting
   get('watch').setAttribute('aria-pressed', String(automatic))
   start.hidden = get('minus').hidden = get('plus').hidden = automatic
@@ -342,6 +364,9 @@ function updateHud() {
       trialFlight = false
       city.preferences.camera = 10
       notify('Reitdrache freigeschaltet! Ab jetzt zählen deine Flugmeter.')
+    }
+    if (!demo && city.founding?.active && city.founding.step === 3 && oldMeters < 50 && city.meters >= 50) {
+      notify('50 m geschafft! Öffne die Quest, wenn du bereit bist.', 6000)
     }
     clockAt = elapsed
     if (city.adventures.events !== seq) {
@@ -424,6 +449,12 @@ function updateHud() {
     }
     previousGap = match.gap
   }
+  const live = friends.live()
+  if (live) {
+    get('rival').hidden = false
+    text('rivalTitle', live.name + ' · ' + (live.stale ? 'Verbindung prüfen' : live.label))
+    text('lead', number(live.own / 100) + ' m · ' + number(live.rival / 100) + ' m')
+  }
   const currentPoint = run?.changes.at(-1)
   const cadence = run?.watch && !stale ? currentPoint.cadence : 0
   scene = {
@@ -439,12 +470,14 @@ function updateHud() {
     level,
     demo,
     paused: !!run && !running(),
-    delta: match && !match.result ? match.gap : null,
-    ghostSpeed: match?.speed,
+    delta: live?.state === 'live' ? live.gap : match && !match.result ? match.gap : null,
+    onlineStyle: live?.state === 'live' ? live.style : null,
+    ghostSpeed: live?.state === 'live' ? speedNow() : match?.speed,
     lanes: city.preferences?.camera === 9 ? lanes(run ? field : standby(), run) : null,
     meters: run ? sample(run).meters : 0,
     celebrate: performance.now() < celebration,
   }
+  if (ready) tour.sync()
   return scene
 }
 let idleField, idleRounds, idleTarget, idleDay, idleHistory
@@ -521,14 +554,17 @@ function begin(isDemo) {
   }
   clockAt = gesture = 0
   run = newRun(speed)
+  if (!demo) friends.refresh()
   run.postStart = city.post.visits.reduce((sum, n) => sum + n, 0)
   run.eventStart = city.adventures.events
   run.rival = city.rival
+  if (run.rival === 7 && city.partner?.ghost) run.partner = city.partner.id
   run.target = city.target
   field = lineup(rounds, run.date, run.target, demo)
   watchMilestone = ''
   if (listening && weight) run.kcalPerKm = weight * 0.5
-  const reference = chooseGhost(rounds, run.date, run.rival, run.target)
+  const reference =
+    run.rival === 7 ? partnerRace(city.partner) : chooseGhost(rounds, run.date, run.rival, run.target)
   ghost = demo ? demoGhost() : reference.ghost
   ghostTitle = demo ? 'Beispielgeist' : reference.title
   previousLevel = levelFor(totalDistance())
@@ -558,7 +594,9 @@ function adjust(step) {
 }
 
 function show(title, body, buttons = []) {
-  dialog.classList.remove('book')
+  nav.decorate()
+  dialog.classList.remove('online', 'book', 'friends', 'visiting', 'studio', 'quest')
+  dialog.scrollTop = 0
   text('heading', title)
   const content = get('content')
   content.innerHTML = body
@@ -570,8 +608,12 @@ function show(title, body, buttons = []) {
     content.append(button)
   })
   if (!dialog.open) dialog.showModal()
+  get('heading').focus({ preventScroll: true })
 }
-const close = () => dialog.close()
+const close = () => {
+  nav.clear()
+  dialog.close()
+}
 const row = (label, value, type = '') =>
   '<div class="row ' + type + '"><span>' + label + '</span><b>' + value + '</b></div>'
 function showStats() {
@@ -636,37 +678,128 @@ function showGoals() {
     buttons,
   )
 }
+const busy = () => !ready || !!run || listening || connecting || finishing
+const ui = {
+  celebrate,
+  training: () => (watchMode() ? 'watch' : run ? 'manual' : 'idle'),
+  demo: () => demo,
+  close,
+  townStudio: () => nav.go('design'),
+  studio: () => nav.go('studio'),
+  watch: () => nav.go('watch'),
+  book: openBook,
+  station: () => nav.go('station'),
+  previous: () => nav.previous(),
+  isRoute: (id) => nav.isRoute(id),
+  parent: (fn) => nav.setParent(fn),
+  guard: (fn) => nav.guard(fn),
+  rounds: () => rounds,
+  visit: (p, back) => visit(ui, p, back),
+  online: () => nav.go('online'),
+  connected: () => friends.connected(),
+  run: () => run,
+  running,
+  writable: () => ready && !finishing && !demo,
+  commit: () => db.save(run, city),
+  route: () => routeDetails(city),
+  city: () => city,
+  show,
+  save,
+  busy,
+  notice: notify,
+  async switchTo(id) {
+    if (busy()) return
+    ready = false
+    setButtons()
+    try {
+      await db.save(null, city)
+      registry.select(id)
+      location.reload()
+    } catch {
+      ready = true
+      setButtons()
+      notify('Profil konnte nicht gewechselt werden.')
+    }
+  },
+}
+const friends = online(ui, profile)
+function openStation() {
+  if (ready && !finishing && !demo) station(ui, profile)
+}
+
+function openProfiles() {
+  if (!ready || finishing || demo) return
+  profilePanel(ui, registry).home()
+}
+get('profile').onclick = () => nav.go('profiles')
+const tour = tutorial(ui, registry)
+get('guide8').onclick = () => nav.go('tutorial')
+const nav = navigation(ui, profile, {
+  station: openStation,
+  profiles: openProfiles,
+  stats: showStats,
+  goals: showGoals,
+  watch: showWatch,
+  tutorial: () => tour.open(),
+  help: showHelp,
+  sound,
+  screen: fullscreen,
+  studio: () => studio(ui, nav.previous),
+  design: () => townStudio(ui, nav.previous),
+  updates: () => updatePanel(ui, registry, db, download, exclusive),
+  online: () => friends.home(),
+  ...Object.fromEntries(
+    ['code', 'duel', 'bridge', 'mail', 'weekly'].map((id) => [id, () => friends.home(id)]),
+  ),
+  demo: secondary,
+  quit: quitGame,
+})
+async function exclusive(work, fail) {
+  if (busy() || demo) return
+  ready = false
+  setButtons()
+  try {
+    await db.save(null, city)
+    await work()
+  } catch (e) {
+    ready = true
+    setButtons()
+    fail(e)
+  }
+}
+function quitGame() {
+  exclusive(
+    async () => {
+      const reply = await fetch('/quit', { method: 'POST', headers: { 'X-Schrittstadt': 'watch' } })
+      if (!reply.ok || !(await reply.json()).ok) throw Error('Bitte den Starter direkt beenden.')
+      nav.clear()
+      show('Bis bald!', '<p>Spiel gespeichert. Schrittstadt ist beendet. Du kannst diesen Tab schließen.</p>')
+      dialog.querySelector('.close').hidden = true
+      dialog.oncancel = (e) => e.preventDefault()
+      dialog.onclick = null
+    },
+    (e) => notify(e.message),
+  )
+}
 function showMenu() {
+  if (ready && !finishing) nav.menu()
+}
+function showHelp() {
   show(
-    'Spielmenü',
-    '<p>Stell das Tempo wie auf dem Laufband ein. Die Strecke berechnet sich aus Tempo und Gehzeit. In der Pause läuft die Rennuhr weiter.</p>' +
+    'Hilfe & Tasten',
+    '<p>Über den Stern neben einem Eintrag belegst du einen der drei Favoritenplätze. Die Auswahl gilt für dein Profil auf diesem Gerät. Im kleinen Fenster findest du deine Favoriten über ★.</p>' +
+      '<p>Stell das Tempo wie auf dem Laufband ein. Die Strecke berechnet sich aus Tempo und Gehzeit. In der Pause läuft die Rennuhr weiter.</p>' +
       row('Start oder Pause', 'Leertaste') +
       row('Tempo ändern', '+ / −') +
       row('Vollbild', 'F') +
       row('Ton', 'M') +
-      row('Menü', 'Esc') +
+      row('Menü oder eine Ebene zurück', 'Esc') +
+      row('Freunde · Bahnhof', 'F8') +
       row('Stadtviertel · Drache · Eilpost', 'B · R · J') +
       row('Universum · Stadt-TV · Multiversum', 'U · T · 9') +
       row('Stadtzeitung · Atlas · Zeitenstraße', 'Z · K · 8') +
       '<p>Wähle unter Training deinen Gegner. Nach gleicher Zeit zählt die längere Strecke.</p>',
-    [
-      ['Stadt & Spielwelt', () => openBook('Stadt'), 'primary'],
-      ['Stadtviertel, Tiefsee & Königreiche', () => openBook('Stadtviertel')],
-      ['Universum & Stadt-TV', () => openBook('Planet')],
-      ['Stadtleben & Zeitreisen', () => openBook('Stadtzeitung')],
-      ['Sternenpost & Höhlen', () => openBook('Sternenpost')],
-      ['Abenteuer & Tiere', () => openBook('Abenteuer')],
-      ['Kamera & 3D', () => openBook('Kamera')],
-      ['Training & Gegner', () => openBook('Training')],
-      ['Einstellungen & Sicherung', () => openBook('Einstellungen')],
-      ['Dorfausbau', showGoals],
-      ['Statistik', showStats],
-      ['Pixel Watch', showWatch],
-      [
-        run ? (demo ? 'Demo verlassen' : 'Runde beenden') : listening ? 'Empfang beenden' : 'Demo spielen',
-        secondary,
-      ],
-    ],
+    [['Zurück', nav.previous]],
   )
 }
 function reset() {
@@ -735,6 +868,7 @@ async function finish() {
   const recordDistance = final.meters > stats.longest && stats.longest > 0
   const points = Math.floor(next.meters / 10) - Math.floor(stats.meters / 10)
   try {
+    friends.enqueue(next, final.meters)
     await db.finish(run, next)
   } catch {
     finishing = false
@@ -751,6 +885,7 @@ async function finish() {
   }
   rounds.push(run)
   city = next
+  friends.refresh()
   stats = totals(rounds)
   const elapsed = run.elapsed
   const eventStart = run.eventStart ?? 0
@@ -785,6 +920,9 @@ async function finish() {
       row('Gesamtstrecke', meters(stats.meters)) +
       summary(rounds.at(-1), row),
     [
+      ...(city.founding?.active && city.founding.step === 3 && city.meters >= 50
+        ? [['Quest · Weiter zum Park', () => tour.open(4), 'primary']]
+        : []),
       ['Zum Dorf', close, 'primary'],
       ['Stadtzeitung', () => openBook('Stadtzeitung')],
       ...(deliveries > 0 ? [['Zum Briefkasten', () => openBook('Briefkasten')]] : []),
@@ -860,17 +998,15 @@ start.onclick = toggle
 other.onclick = secondary
 get('plus').onclick = () => adjust(1)
 get('minus').onclick = () => adjust(-1)
-get('goal').onclick = showGoals
-get('stats').onclick = showStats
-get('watch').onclick = showWatch
+get('goal').onclick = () => nav.go('goals')
+get('watch').onclick = () => nav.go('watch')
 get('menu').onclick = showMenu
 get('fullscreen').onclick = fullscreen
 get('sound').onclick = sound
-dialog.querySelector('.close').onclick = close
 dialog.onclick = (e) => {
   if (e.target === dialog) {
     const r = dialog.getBoundingClientRect()
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) nav.close()
   }
 }
 document.addEventListener('keydown', (e) => {
@@ -900,6 +1036,7 @@ document.addEventListener('keydown', (e) => {
     k: () => openBook('Atlas'),
     m: sound,
     f: fullscreen,
+    f8: () => nav.go('station'),
     escape: showMenu,
   }
   const fn = keys[e.key.toLowerCase()]
@@ -949,13 +1086,15 @@ setInterval(() => {
 }, 3000)
 async function init() {
   try {
-    db = await openSave()
+    db = await openSave(profile.id)
     const [history, active, loaded] = await db.read()
     rounds = history
     stats = totals(rounds)
     const previous = loaded ?? migrate(rounds, active)
     city = upgradeWorld(structuredClone(previous), rounds)
     checkWorld(city)
+    city.townLabel = profile.town
+    if (!previous.design) award(city, rounds)
     climateAt = 0
     if (
       previous.version !== 4 ||
@@ -981,7 +1120,8 @@ async function init() {
       speed = active.speed
       if (run.watch) stale = true
       else changeSpeed(run, 0)
-      const reference = chooseGhost(rounds, run.date, run.rival, run.target)
+      const reference =
+        run.rival === 7 ? partnerRace(city.partner) : chooseGhost(rounds, run.date, run.rival, run.target)
       ghost = reference.ghost
       ghostTitle = reference.title
       finishedRace = !!run.result
@@ -989,15 +1129,18 @@ async function init() {
     }
     previousLevel = levelFor(totalDistance())
     ready = true
+    friends.start()
     if (growDay(city)) {
       save()
       if (!run) notify(city.name + ' hat Neuigkeiten · Zeitung mit Z öffnen', 5500)
     }
     accountAbsence()
+    tour.init(!loaded && !history.length && !active)
     if (run?.watch) connectWatch()
     lastUpdate = performance.now()
     setButtons()
     updateHud()
+    await confirmUpdate(notify)
   } catch {
     notify('Lokaler Speicher nicht verfügbar. Bitte Browser-Einstellungen prüfen.', 0)
   }
@@ -1019,7 +1162,7 @@ function showWatch() {
     show(
       'Pixel Watch',
       '<p>Beende zuerst die aktuelle Runde. Danach kannst du ein Training auf der Uhr starten.</p>',
-      [['Zurück', close]],
+      [['Zurück', nav.previous]],
     )
     return
   }
@@ -1032,7 +1175,7 @@ function showWatch() {
       '<p>' + explanation + '</p>' + row('Schrittlänge', (run?.watch.stride ?? stride) + ' cm'),
       [
         [run ? 'Runde beenden' : 'Empfang beenden', secondary],
-        ['Zurück', close, 'primary'],
+        ['Zurück', nav.previous, 'primary'],
       ],
     )
     return
@@ -1046,14 +1189,20 @@ function showWatch() {
     : ''
   show(
     'Pixel Watch',
-    '<p>Installiere die Uhren-App einmal mit <code>./uhr.py</code>. Für den Abgleich verbindest du Uhr und PC mit demselben Heimnetz. Aktiviere hier den Empfang und öffne die App auf der Uhr. Offline-Runden werden automatisch übertragen. Tippe oben auf deinen Hamster zum Streicheln und Füttern. Pro 100 Schritte einer Runde gibt es einen Fund, alle 500 Schritte ein Sternriff. Nach dem Abgleich findest du es im Atlas (K).</p>' +
+    '<p>Uhr und PC ins gleiche WLAN bringen. Empfang einschalten, dann auf der Uhr „Starten“ antippen. Beim ersten Mal Bewegung und Puls erlauben.</p>' +
       '<label class="row">Schrittlänge in cm<input id="stride" type="number" min="20" max="160" step="0.1" value="' +
       stride +
       '"></label>' +
       '<label class="row">Gewicht in kg für Aktiv-kcal<input id="weight" type="number" min="1" max="500" step="0.1" placeholder="optional"></label>' +
       calibration +
       '<p>Tempo und Strecke werden geschätzt. Puls und Schritte werden mit deiner Runde in diesem Browser gespeichert.</p><p id="watchInfo" role="status"></p>',
-    [['Empfang aktivieren', connectWatch, 'primary']],
+    [
+      ['Empfang aktivieren', connectWatch, 'primary'],
+      ['Uhr einrichten & prüfen', () => nav.enter('wizard', () => watchWizard(ui, profile, nav.previous))],
+    ],
+  )
+  nav.guard(() =>
+    ['weight', 'actual', 'stride'].some((id) => get(id) && get(id).value !== get(id).defaultValue),
   )
   if (steps)
     get('actual').oninput = () => {
@@ -1072,7 +1221,7 @@ async function connectWatch() {
       return
     }
     stride = input.valueAsNumber
-    localStorage.setItem('stride', String(stride))
+    localStorage.setItem(registry.strideKey, String(stride))
   }
   connecting = true
   setButtons()
@@ -1110,7 +1259,9 @@ async function receiveArchive(file) {
     setButtons()
     try {
       const next = applyImport(city, rounds, file, decision, index)
+      friends.enqueue(next.city, next.city.meters - city.meters)
       await db.sync(next.history, next.city)
+      friends.refresh()
       city = next.city
       rounds = next.history
       stats = totals(rounds)
@@ -1133,6 +1284,7 @@ async function receiveArchive(file) {
   if (!options.length || rounds.some((v) => v.watch?.id === file.id)) return commit('new')
   const info = (v) =>
     new Date(v.date).toLocaleString('de-DE') + ' · ' + meters(sample(v).meters) + ' · ' + time(v.elapsed)
+  nav.clear()
   show(
     'Gleiche Runde?',
     row('Uhr', info(r)) +

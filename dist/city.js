@@ -1,3 +1,5 @@
+import { initialStyle, initLooks } from './looks.js'
+export { options, styles } from './looks.js'
 import { syncFolk, headline, ages, place, young } from './life.js'
 import { dragonLevels } from './frontier.js'
 import { note, bonus, checkWorld, progressWorld, size } from './journey.js'
@@ -181,20 +183,6 @@ export const events = [
   ['Roboter', 'Ein Ersatzteil für den kleinen Blechmann!'],
   ['Entenparade', 'Vorfahrt für die Entenfamilie.'],
 ]
-export const options = {
-  Haar: ['Braun', 'Blond', 'Schwarz', 'Pink'],
-  Frisur: ['Kurz', 'Zopf', 'Locken'],
-  Jacke: ['Sonne', 'Minze', 'Beere', 'Eis'],
-  Schuhe: ['Weiß', 'Rot', 'Gold'],
-  Rucksack: ['Blau', 'Grün', 'Lila', 'Ohne'],
-  Hut: ['Cap', 'Ohne', 'Krone', 'Zylinder'],
-  Brille: ['Ohne', 'Sonnenbrille', 'Rund'],
-  Begleiter: ['Ohne', 'Katze', 'Hund', 'Fuchs'],
-  Laufstil: ['Normal', 'Hüpfen', 'Gleiten'],
-  Geist: ['Türkis', 'Flieder', 'Gold'],
-  Kostüm: ['Automatisch', 'Pirat', 'Zauberer', 'Astronaut'],
-}
-export const styles = ['#ffcd39', '#7af2be', '#ec5781', '#abddff']
 export const weatherNames = [
   'Automatisch',
   'Klar',
@@ -238,7 +226,7 @@ export function fresh() {
     album: [],
     awards: [],
     name: 'Fips',
-    style: Object.fromEntries(Object.keys(options).map((k) => [k, 0])),
+    style: initialStyle(),
     time: 0,
     weather: 0,
     season: 0,
@@ -366,6 +354,9 @@ export function upgrade(c, plot) {
 }
 export function achievements(c, rounds) {
   return [
+    ['Stadtgründer', c.awards.includes('Stadtgründer'), 'Ortsschild enthüllt · Gründerschal'],
+    ['Städtefreund', !!c.tradeRoute, 'Erster Stadtbesuch · Freundschaftsfahne'],
+    ['Bahnhofsduell', rounds.some((r) => r.partner && r.result), 'Erstes Freundesduell · Renntrikot'],
     ['Die ersten Schritte', c.meters >= 100, '100 m · Minzjacke'],
     ['Kaffeeläufer', c.meters >= 1000, '1 km · Sonnenbrille'],
     ['Stromanbieter', c.meters >= 10000, '1.000 Energie · Zylinder'],
@@ -490,6 +481,7 @@ export function backupData(data) {
   if (!['Schrittstadt-2', 'Schrittstadt-4'].includes(data?.format) || !Array.isArray(data.rounds))
     throw Error()
   const c = data.city
+  initLooks(c)
   if (c?.version === 4) checkWorld(c)
   if (data.format !== 'Schrittstadt-' + c?.version || !Object.keys(fresh()).every((k) => Object.hasOwn(c, k)))
     throw Error()
@@ -560,8 +552,6 @@ export function backupData(data) {
       !c.exchanged.every((v, i) => Number.isSafeInteger(v) && v >= 0 && v <= c.miles[i] / 100))
   )
     throw Error()
-  for (const [key, list] of Object.entries(options))
-    if (!Number.isInteger(c.style[key]) || !list[c.style[key]]) throw Error()
   if (
     !(c.version === 4 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).includes(c.land) ||
     !Number.isSafeInteger(c.people) ||

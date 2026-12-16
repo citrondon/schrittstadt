@@ -1,3 +1,6 @@
+import { baseDesign, checkDesign } from './heraldry.js'
+import { initLooks, checkLooks } from './looks.js'
+import { validateCard } from './exchange.js'
 import { initFrontier, progressFrontier, checkFrontier } from './frontier.js'
 import { initUniverse, progressUniverse, checkUniverse } from './universe.js'
 import { initLife, progressLife, checkLife, remember, wristLoot } from './life.js'
@@ -178,6 +181,9 @@ export function festival(date = new Date()) {
           : ''
 }
 export function upgradeWorld(c, rounds = []) {
+  initLooks(c)
+  if (c.design === undefined) c.design = baseDesign()
+  checkDesign(c.design)
   if (c.version === 4) {
     if (c.post === undefined) {
       c.post = newPost()
@@ -502,6 +508,29 @@ export function bonus(c, output) {
   for (const p of Object.values(c.pets.list)) if (p.role) output[jobs[p.role - 1]] += xp(p)
 }
 export function checkWorld(c) {
+  checkLooks(c)
+  if (
+    c.founding !== undefined &&
+    (!Number.isInteger(c.founding?.step) ||
+      c.founding.step < 0 ||
+      c.founding.step > 5 ||
+      typeof c.founding.active !== 'boolean')
+  )
+    throw Error('Ungültiger Questfortschritt.')
+  if (c.design !== undefined) checkDesign(c.design)
+  if (c.partner !== undefined) validateCard(c.partner)
+  if (c.tradeRoute !== undefined) {
+    const r = c.tradeRoute
+    if (
+      !c.partner ||
+      !Number.isFinite(r?.meters) ||
+      r.meters < 0 ||
+      r.meters >= 500 ||
+      !Number.isSafeInteger(r.deliveries) ||
+      r.deliveries < 0
+    )
+      throw Error('Ungültige Handelsroute')
+  }
   checkLife(c)
   checkUniverse(c)
   checkFrontier(c)

@@ -5,20 +5,13 @@ export function postbook(ui, canvas) {
   const { button: b, api, change, redraw, dropdown: select, progress, open } = ui
   let reading = -1,
     owner
-  const head = (c, active) =>
-    '<div class="inline postnav">' +
-    ['Stadt', 'Sternenpost', 'Briefkasten', 'Himmelsgarten', 'Höhlen']
-      .map((name, i) => b(i === 0 ? '‹ Stadt' : name, () => open(name), i === active ? 'chosen' : ''))
-      .join('') +
-    '<span>✦ ' +
-    c.post.stamps +
-    ' Marken</span></div>'
+  const head = (c) => '<div class="inline postnav"><span>✦ ' + c.post.stamps + ' Marken</span></div>'
   function mail(c) {
     const p = c.post,
       i = p.route,
       isle = islands[i]
     return (
-      head(c, 1) +
+      head(c) +
       '<div class="columns"><div>' +
       canvas(340, 162, (g, t) => sky(g, c, t), null, true, 'Flug nach ' + isle.name) +
       '<div class="inline">' +
@@ -90,7 +83,7 @@ export function postbook(ui, canvas) {
     }
     if (!ids.length)
       return (
-        head(c, 2) +
+        head(c) +
         '<h3>Dein erster Brief ist unterwegs</h3><p>In ' +
         Math.ceil(islands[p.route].length - p.meters) +
         ' m antwortet ' +
@@ -104,7 +97,7 @@ export function postbook(ui, canvas) {
       isle = islands[i],
       letter = isle.letters[j]
     return (
-      head(c, 2) +
+      head(c) +
       '<div class="columns"><div class="paper">' +
       canvas(330, 145, (g) => sky(g, c, 1.3, i, 0.62), null, false, 'Postkarte aus ' + isle.name) +
       '<small>' +
@@ -141,7 +134,7 @@ export function postbook(ui, canvas) {
   function garden(c) {
     const p = c.post
     return (
-      head(c, 3) +
+      head(c) +
       '<h3>Dein Garten über den Wolken</h3><p>Die erste Lieferung pro Insel bringt dir eine Pflanze. Mit Marken wächst sie vom Keimling bis zur leuchtenden Blüte. Schau bei der nächsten Abfahrt nach links!</p>' +
       '<div class="choices">' +
       islands
@@ -210,7 +203,7 @@ export function postbook(ui, canvas) {
       done()
     }
     const intro =
-      head(c, 4) +
+      head(c) +
       '<div class="inline"><h3>' +
       name +
       '</h3><span>' +

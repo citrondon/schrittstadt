@@ -1,3 +1,5 @@
+import { signboard, flag } from './heraldry.js'
+import { swatches } from './looks.js'
 import {
   ctx,
   use,
@@ -89,7 +91,9 @@ const colors = {
   l: '#425c8e',
   w: '#fff4d5',
 }
-function walker(x, y, step, scale, ghost = false, villager = false, style) {
+const shade = (color) =>
+  'rgb(' + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.68)).join(',') + ')'
+export function walker(x, y, step, scale, ghost = false, villager = false, style) {
   const phase = step < 0 ? 3 : Math.floor(step) % 4
   const rows = hat.concat(legs[phase])
   const base = y - Math.round(rows.length * scale)
@@ -102,11 +106,16 @@ function walker(x, y, step, scale, ghost = false, villager = false, style) {
     ? {
         ...colors,
         y: styles[style.Jacke],
-        n: ['#492336', '#e4b25a', '#1a1732', '#ee86ac'][style.Haar],
-        w: ['#fff4d5', '#e54b60', '#ffd754'][style.Schuhe],
-        b: ['#23416a', '#2e7056', '#7543a6', '#23416a'][style.Rucksack],
+        n: swatches.Haar[style.Haar],
+        p: swatches.Haut[style.Haut],
+        s: shade(swatches.Haut[style.Haut]),
+        l: swatches.Hose[style.Hose],
+        o: shade(styles[style.Jacke]),
+        w: swatches.Schuhe[style.Schuhe],
+        b: ['#23416a', '#2e7056', '#7543a6', '#23416a', '#66ad72'][style.Rucksack],
       }
     : colors
+  const trouserShadow = style ? shade(palette.l) : null
   for (let j = 0; j < rows.length; j++) {
     const row = rows[j]
     for (let i = 0; i < row.length; i++) {
@@ -114,9 +123,12 @@ function walker(x, y, step, scale, ghost = false, villager = false, style) {
       if (code === '.') continue
       let color = palette[code]
       if (style && !ghost) {
+        if (j >= 18 && code === 'b') color = trouserShadow
+        if (style.Jacke === 11 && j === 13 && i > 6 && code !== 'x') color = '#fff7e2'
         if (style.Rucksack === 3 && j >= 11 && j < 17 && i < 5) continue
         if (style.Hut && j < 5) color = style.Hut === 1 ? palette.n : style.Hut === 2 ? '#ffcd42' : '#231f43'
-        if (style.Brille && j === 6 && i > 8) color = style.Brille === 1 ? '#201a37' : '#aaddff'
+        if (style.Brille && j === 6 && i > 8)
+          color = style.Brille === 1 ? '#201a37' : style.Brille === 3 ? '#fb6033' : '#aaddff'
       }
       if (ghost)
         color =
@@ -136,10 +148,48 @@ function walker(x, y, step, scale, ghost = false, villager = false, style) {
     }
   }
   if (style && !ghost) {
-    if (style.Hut === 2) for (let i = 0; i < 3; i++) box(x - 5 + i * 5, base - 3 + bob, 3, 5, '#ffcb48')
-    if (style.Hut === 3) box(x - 6, base - 4 + bob, 13, 7, '#261e3a')
-    if (style.Frisur)
-      oval(x - 6, base + 11 + bob, style.Frisur === 2 ? 5 : 2, style.Frisur === 2 ? 4 : 7, palette.n)
+    ctx.save()
+    ctx.translate(x, base + bob)
+    ctx.scale(scale, scale)
+    const hair = palette.n
+    if (style.Frisur === 1) {
+      oval(-5, 8, 2, 4, hair)
+      box(-6, 8, 3, 1, palette.y)
+    }
+    if (style.Frisur === 2)
+      for (const [a, b] of [
+        [-5, 6],
+        [-4, 8],
+        [-2, 5],
+      ])
+        oval(a, b, 2, 2, hair)
+    if (style.Frisur === 3) for (let j = 0; j < 4; j++) box(-4 + j * 2, -2 + (j % 2), 2, 4, hair)
+    if (style.Frisur === 4) {
+      oval(-5, 3, 3, 3, hair)
+      box(-4, 4, 3, 1, palette.y)
+    }
+    if (style.Frisur === 5) {
+      box(-6, 4, 4, 8, hair)
+      box(-5, 9, 2, 5, hair)
+    }
+    if (style.Hut === 2) for (let i = 0; i < 3; i++) box(-4 + i * 3, -2, 2, 4, '#ffcb48')
+    if (style.Hut === 3) box(-4, -3, 9, 5, '#261e3a')
+    if (style.Hut === 4) {
+      oval(0, 2, 5, 3, '#ea4360')
+      box(-6, 3, 13, 2, '#ffe7bc')
+      oval(0, -2, 2, 2, '#fff2d6')
+    }
+    if (style.Hut === 5) {
+      box(-4, -1, 9, 5, '#ffcb56')
+      box(-4, 2, 9, 1, '#c75334')
+      box(-7, 3, 15, 2, '#ffdd88')
+    }
+    if (style.Rucksack === 4) {
+      box(-8, 10, 4, 5, '#72ba64')
+      box(-7, 11, 1, 1, '#23203b')
+      for (let i = 0; i < 3; i++) box(-9, 11 + i * 2, 2, 1, '#ffba33')
+    }
+    ctx.restore()
   }
   ctx.restore()
   return base + bob
@@ -381,7 +431,8 @@ export function createScene(canvas, marker) {
         )
       }
       ctx.globalAlpha = 1
-      cottage(home, y, light)
+      cottage(home, y, light, 0, city.design)
+      if (city.design) flag(ctx, city.design, home + 39, y - 31, t)
       if (season === 4) box(home - 28, y - 65, 44, 3, '#e1e9fa')
       if (season === 2) box(home - 34, y - 5, 22, 1, '#ffee64')
     }
@@ -414,6 +465,8 @@ export function createScene(canvas, marker) {
       )
       ctx.restore()
     }
+    if (!region && city.design && city.townLabel && !city.founding?.active)
+      signboard(ctx, city.design, city.townLabel, city.people, pos(w * 0.22 + 112), y)
     activity(w, ground, horizon, t, state, phase)
     lamp(pole, y + 2, streetLight)
     const seat = pos(w * 0.81)
@@ -466,7 +519,15 @@ export function createScene(canvas, marker) {
     if (delta !== null) {
       const offset = delta * 3.1 + 23 * Math.tanh((delta - 0.25) * 5)
       const ghostX = w / 2 - Math.max(-w * 0.4, Math.min(w * 0.4, offset))
-      walker(ghostX, foot - 8, ghostSpeed ? t * ghostSpeed * 1.9 : -1, 1.35, true, false, city.style)
+      walker(
+        ghostX,
+        foot - 8,
+        ghostSpeed ? t * ghostSpeed * 1.9 : -1,
+        1.35,
+        !state.onlineStyle,
+        false,
+        state.onlineStyle || city.style,
+      )
     }
     if (city.style.Begleiter) companion(w / 2 - 24, foot, city.style.Begleiter, speed ? stridePhase : 0)
     const top = walker(w / 2, foot, speed ? stridePhase : -1, 1.5, false, false, city.style)
