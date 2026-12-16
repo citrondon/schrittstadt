@@ -1,6 +1,6 @@
 # Third-party notices
 
-These components are included in the Linux source alpha. Keep their license texts with the corresponding files.
+These components are included in the source distribution. Keep their license texts with the corresponding files.
 
 | Component | Files | License |
 | --- | --- | --- |
@@ -10,6 +10,6 @@ These components are included in the Linux source alpha. Keep their license text
 
 The Python setup installs the separately distributed `cryptography` dependency under Apache-2.0 or BSD-3-Clause and resolves its dependencies. The source archive includes the requirement, and the installed distributions provide their own license metadata.
 
-The game draws its in-game icons and pixel art in code and generates its audio with Web Audio. The desktop icon files `dist/icon.png` and `packaging/icon.ico` first appear in commit `d3a0d1b` without a source or license recorded in the repository. The Linux source archive omits both.
+The game draws its in-game icons and pixel art in code and generates its audio with Web Audio. The desktop icons use the house design from [the Wear OS vector drawable](wear/res/drawable/icon.xml).
 
 These notices document the bundled third-party licenses. The [MIT License for Schrittstadt](LICENSE) applies to the project code. The bundled components retain the licenses listed above.

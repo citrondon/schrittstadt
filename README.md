@@ -1,14 +1,10 @@
-# Schrittstadt v0.1.0-alpha
+# Schrittstadt 10.0.1
 
 Schrittstadt is a German-language pixel-art city builder for treadmill walks. Your walking distance grows a town, earns resources, and unlocks buildings and adventures for you and your hamster. Set the treadmill speed with its own controls.
 
 ![Schrittstadt's village path at the start of a new game](docs/schrittstadt.png)
 
-## Tested on Linux
-
-- **Local play in Chromium.** The source launcher started, a manual round could be paused and resumed, and the saved round and town progress survived reload. Menu navigation, search, favourites and demo controls passed the browser test.
-- **Automated logic checks.** The Python and JavaScript suites covered areas including save migration, the 50-metre town-sign quest, city-file validation, and simulated watch data. The Chromium test used simulated watch and online responses.
-- **Outside this alpha's test coverage.** Real Pixel Watch 2 setup and sensor sync, hosted online play and PostgreSQL integration, Windows, and packaged builds. The Linux source archive contains no watch APK or desktop installer.
+[Deutsche Anleitung](docs/guide-de.md) · [Android-Handy einrichten](docs/android.md) · [Pixel Watch einrichten](docs/guide-de.md#pixel-watch-2-einrichten)
 
 ## Start the game
 
@@ -25,6 +21,12 @@ The launcher opens [Schrittstadt in your browser](http://127.0.0.1:8731/). Set y
 ## Walk with an Android phone
 
 Install [Schrittstadt Import](phone/Schrittstadt-Import.apk) on Android 14 or newer. Connect the phone and PC to the same home network. Open **Live mit dem Handy** on the phone and select **Uhrsymbol → Handy koppeln** on the PC. Follow the [German setup guide](docs/android.md) to pair the devices and start a walk. No watch is required.
+
+## Watch, online play and desktop builds
+
+The watch setup wizard uses the bundled [Wear OS app](wear/Schrittstadt.apk). Online play requires an invitation. The [German guide](docs/guide-de.md) covers pairing, private groups and database setup. The SQL migrations are intended for an empty project.
+
+To build an AppImage on Linux or a Windows installer on Windows, follow the [build instructions](docs/guide-de.md#entwicklung) or run the manual Friends Edition workflow. The source download includes both Android apps. Desktop installers are built separately.
 
 ## Local checks
 

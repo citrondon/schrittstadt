@@ -297,8 +297,9 @@ export function mapDraw(g, c, t, scale, mid, selected = -1, grid = false) {
       g.restore()
     }
   }
+  // Keep the legend below the HUD and clear of the centre of the map.
   if (!grid && w >= 420 && c.design && c.townLabel && !c.founding?.active)
-    signboard(g, c.design, c.townLabel, c.people, 59, 45)
+    signboard(g, c.design, c.townLabel, c.people, 63, h / 2 + 10)
   return (x, y) => Math.floor((x - dx) / scale) + Math.floor((y - dy) / scale) * 64
 }
 export function bossArt(g, x, y, i, t, phase, variant) {
@@ -309,6 +310,20 @@ export function bossArt(g, x, y, i, t, phase, variant) {
   const r = pen(g)
   for (let j = 0; j <= i; j++) r(10 * Math.cos(t + j * 4), -10 + 10 * Math.sin(t + j * 4), 1, 1, white)
   g.restore()
+}
+// Hang the lights behind the village so they cannot cover the lettering.
+export function festiveLights(g, w, ground) {
+  const f = festival()
+  if (!f) return
+  const r = pen(g)
+  for (let j = 0; j < w; j += 10)
+    r(
+      j,
+      ground - 88 + Math.sin(j * 0.06) * 4,
+      3,
+      4,
+      f === 'Halloween' ? '#ff8b38' : j % 3 ? '#ffc650' : '#80fff0',
+    )
 }
 export function extras(g, w, ground, t, s) {
   const c = s.city
@@ -328,14 +343,6 @@ export function extras(g, w, ground, t, s) {
   const f = festival()
   if (f) {
     const r = pen(g)
-    for (let j = 0; j < w; j += 10)
-      r(
-        j,
-        ground - 82 + Math.sin(j * 0.06) * 4,
-        3,
-        4,
-        f === 'Halloween' ? '#ff8b38' : j % 3 ? '#ffc650' : '#80fff0',
-      )
     const k = w * 0.89
     if (f === 'Weihnachtsmarkt' && c.region < 3) {
       r(k - 14, ground - 19, 28, 18, '#613440')

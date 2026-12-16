@@ -112,16 +112,32 @@ export function createWorld(canvas, tip, activity) {
       ? k % 64 >= 0 && k % 64 < 10 && Math.floor(k / 64) >= 0 && Math.floor(k / 64) < 7 && !blocked.has(k)
       : available(c, k) && !blocked.has(k)
   const board = document.createElement('canvas')
+  const pixel = 0.013
   board.width = 136
   board.height = 42
   const texture = new T.CanvasTexture(board)
   texture.colorSpace = T.SRGBColorSpace
-  texture.magFilter = T.NearestFilter
+  texture.magFilter = T.LinearFilter
   const placard = new T.Mesh(
-    new T.PlaneGeometry(1.46, 0.45),
+    new T.PlaneGeometry(board.width * pixel, board.height * pixel),
     new T.MeshBasicMaterial({ map: texture, transparent: true, side: T.DoubleSide, alphaTest: 0.1 }),
   )
   scene.add(placard)
+  let reverse = false
+  function paintBoard(back) {
+    reverse = back
+    const g = board.getContext('2d')
+    g.clearRect(0, 0, board.width, board.height)
+    if (!c.founding?.active) {
+      // Flip only the board on its own centreline, keeping the flag on its pole.
+      g.save()
+      if (back) g.setTransform(-1, 0, 0, 1, 106, 0)
+      signboard(g, c.design, c.townLabel || 'Schrittstadt', c.people, 53, 41)
+      g.restore()
+    }
+    flag(g, c.design, 110, 41, 0)
+    texture.needsUpdate = true
+  }
   function building(k, p) {
     const [u, v] = xy(k),
       cat = items[p.name]?.category ?? 1
@@ -166,15 +182,14 @@ export function createWorld(canvas, tip, activity) {
     }
     const home = p.name === 'Zuhause' ? c.design : null
     if (home) {
-      const g = board.getContext('2d')
-      g.clearRect(0, 0, board.width, board.height)
-      if (!c.founding?.active) signboard(g, home, c.townLabel || 'Schrittstadt', c.people, 53, 41)
-      flag(g, home, 110, 41, 0)
-      texture.needsUpdate = true
+      const roof = 0.9 + (p.level - 1) * 0.25
       placard.visible = true
-      placard.position.set(u, 1.56 + (p.level - 1) * 0.25, v + 0.15)
-      for (const post of c.founding?.active ? [0.46] : [-0.52, 0.08, 0.46])
-        box(u + post, 0.9 + (p.level - 1) * 0.25, v + 0.14, 0.034, 0.49, 0.038, wood)
+      placard.position.set(u, roof + 0.77, v + 0.15)
+      paintBoard(z < placard.position.z)
+      // A rail supports the sign and mast across the sloping roof.
+      if (!c.founding?.active) box(u, roof + 0.46, v + 0.15, 1.34, 0.055, 0.055, wood)
+      for (const post of c.founding?.active ? [42 * pixel] : [-0.36, 0.36])
+        box(u + post, roof, v + 0.15, 0.046, 0.52, 0.05, wood)
       for (let j = 0; j < 4; j++) {
         const a = u + (j < 2 ? -0.34 : 0.25) + (j % 2) * 0.08,
           h = [0.09, 0.16, 0.22, 0.07][home.Garten]
@@ -912,6 +927,8 @@ export function createWorld(canvas, tip, activity) {
       }
     }
     drawBoxes(2, actors)
+    if (placard.visible && reverse !== eye.position.z < placard.position.z)
+      paintBoard(eye.position.z < placard.position.z)
     renderer.render(scene, eye)
   }
   return {

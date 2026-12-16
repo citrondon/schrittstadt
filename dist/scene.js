@@ -16,7 +16,7 @@ import {
   meadow,
   flowers,
 } from './scenery.js'
-import { extras } from './atlas.js'
+import { extras, festiveLights } from './atlas.js'
 import { cottage, lamp, fence, bench, landmark } from './village.js'
 import { activity, companion, hamster, localSky, paintTile, regionArt, weather } from './art.js'
 import { items, styles } from './city.js'
@@ -382,7 +382,9 @@ export function createScene(canvas, marker) {
     }
     const pos = (x) => Math.round(wrap(x - distance - villageOffset + 90, length) - 90)
     const home = pos(w * 0.22)
-    const pole = pos(w * 0.72)
+    // Keep the text above the runner and wheel. In portrait mode it also clears the roof.
+    const signOffset = Math.min(115, Math.floor(w * 0.78) - 56)
+    const pole = pos(region ? w * 0.72 : Math.max(w * 0.72, w * 0.22 + signOffset + 65))
     const y = ground - 2
     if (region < 8)
       for (const [start, width] of [
@@ -418,7 +420,8 @@ export function createScene(canvas, marker) {
           oval(x, y - height * 0.4, 13, 21, season === 3 ? '#ae472fbb' : '#e798b177')
         flowers(x - 7, y + 6, 10, 12)
       }
-    if (!region && home > -50 && home < w + 50) {
+    festiveLights(ctx, w, ground)
+    if (!region && home > -60 && home < w + 50) {
       for (let j = 0; j < 7; j++) {
         const age = (t * 0.24 + j / 7) % 1
         ctx.globalAlpha = 0.46 * (1 - age)
@@ -432,7 +435,7 @@ export function createScene(canvas, marker) {
       }
       ctx.globalAlpha = 1
       cottage(home, y, light, 0, city.design)
-      if (city.design) flag(ctx, city.design, home + 39, y - 31, t)
+      if (city.design) flag(ctx, city.design, home + 34, y - 31, city.preferences.calm ? 0 : t)
       if (season === 4) box(home - 28, y - 65, 44, 3, '#e1e9fa')
       if (season === 2) box(home - 34, y - 5, 22, 1, '#ffee64')
     }
@@ -466,7 +469,15 @@ export function createScene(canvas, marker) {
       ctx.restore()
     }
     if (!region && city.design && city.townLabel && !city.founding?.active)
-      signboard(ctx, city.design, city.townLabel, city.people, pos(w * 0.22 + 112), y)
+      signboard(
+        ctx,
+        city.design,
+        city.townLabel,
+        city.people,
+        pos(w * 0.22 + signOffset),
+        y,
+        signOffset < 113 ? 70 : 31,
+      )
     activity(w, ground, horizon, t, state, phase)
     lamp(pole, y + 2, streetLight)
     const seat = pos(w * 0.81)

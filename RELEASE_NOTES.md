@@ -1,9 +1,8 @@
-# Schrittstadt v0.1.0-alpha
+# Schrittstadt 10.0.1
 
-Linux source preview of a German-language treadmill city builder. Enter your pace, walk with your hamster, and grow your town. Try the demo or follow the town-sign quest through your first 50 metres.
+- Pair an Android 14+ phone over your home network to count steps live without a watch. You can also import recorded walks and runs from Health Connect. See the [phone setup guide](docs/android.md).
+- Town signs now fit long names and population counts on separate rows. Small crests and flags use aligned pixels in the town views.
+- This source distribution includes the Wear OS app, private group database migrations, desktop build scripts and a [German guide](docs/guide-de.md).
+- Use the full source download or a new desktop build for this upgrade. A signed interface update alone cannot update the local receiver.
 
-- Verified in Chromium on Linux. Start, pause, resume and save a manual round, then reload to continue with the same town. The automated browser test also covered menu navigation, search, favourites and demo controls.
-- The watch and online screens remain in the game. The browser test used simulated responses. Physical watch use, hosted online play and PostgreSQL integration are outside this preview's test coverage.
-- Run from the extracted sources with Python 3.12. This preview ships without desktop packages, the watch APK or installer icons.
-
-See the [README](README.md) for setup and [third-party notices](THIRD_PARTY_NOTICES.md) for bundled components. The project code is available under the [MIT License](LICENSE).
+See the [README](README.md) for setup, [third-party notices](THIRD_PARTY_NOTICES.md) and the [MIT License](LICENSE).

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local pairing, TLS and Android signing credentials
+.env
+.env.*
+*.pem
+*.key
+*.token
+*.p12
+*.jks
+*.keystore
+wear/local.properties
+wear/signing/
+
+# Local training exports and development files
+Schrittstadt-*.json
+*.log
+*.apk.idsig
+.DS_Store
+
+# Local release tooling and distributable artifacts
+/build/
+/release/
+*.spec
+*.schrittstadt
+*.ssupdate
+.ruff_cache/
