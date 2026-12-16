@@ -20,6 +20,11 @@ import wizard
 
 
 class Game(SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        # The windowed Windows launcher has no stderr. Logging must not abort a response.
+        if sys.stderr is not None:
+            super().log_message(fmt, *args)
+
     def guess_type(self, path):
         if str(path).endswith(".js"):
             return "text/javascript"

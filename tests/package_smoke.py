@@ -41,10 +41,11 @@ def smoke():
             try:
                 status = request("/updates/status")
                 break
-            except OSError:
+            except OSError as error:
+                last_error = error
                 time.sleep(0.5)
         else:
-            raise TimeoutError("Launcher failed to start")
+            raise TimeoutError("Launcher did not answer the status request") from last_error
         assert status["version"] == BASE and status["platform"] == PLATFORM, status
         for asset in ["index.html", "app.js", "phoneSetup.js", "vendor/qrcode.js"]:
             with urlopen(origin + "/" + asset, timeout=5) as response:
