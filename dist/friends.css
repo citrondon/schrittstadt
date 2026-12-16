@@ -73,3 +73,69 @@ dialog .action {
 .cinema #guide8 {
   display: none;
 }
+dialog.friends {
+  width: min(94vw, 560px);
+}
+.friends h2 {
+  font-size: clamp(1.7rem, 6.6vw, 2.4rem);
+  overflow-wrap: anywhere;
+}
+#rail8 {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  border: 2px solid #100f2b;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.ticket8 {
+  background: #fff1c8;
+  color: #352340;
+  padding: 14px 18px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px #c48354;
+}
+.ticket8 p {
+  color: #553851;
+  margin: 0.35em 0;
+}
+.ticket8 strong,
+.score8,
+.friends h3 {
+  font: 400 1.8rem/1 Jersey;
+}
+.ticket8 small {
+  display: inline-block;
+  border-top: 2px dashed #bb906f;
+  width: 100%;
+  padding-top: 8px;
+}
+.score8 {
+  display: block;
+  color: #833652;
+  margin-top: 3px;
+}
+.friends h3 {
+  margin: 0.3em 0;
+  color: var(--yellow);
+}
+#error8 {
+  color: #ffaa95;
+}
+#error8:empty {
+  display: none;
+}
+#station8 {
+  color: #ffdc76;
+}
+@media (max-width: 1360px) {
+  .shortcuts button[data-page='Weltkarte'] {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .shortcuts button[data-page='Abenteuer'] {
+    display: none;
+  }
+}

@@ -24,7 +24,7 @@ export function sample(run, elapsed = run.elapsed) {
   const event = run.changes.findLast((change) => change.at <= at)
   // Watch packets carry cumulative step counts. Never invent extra meters
   // between samples or while a radio connection is down.
-  if (run.watch && !run.watch.manual) return event
+  if (run.sampled || (run.watch && !run.watch.manual)) return event
   const duration = at - event.at
   return {
     ...(run.watch?.manual ? event : {}),
@@ -49,6 +49,7 @@ export const rivals = [
   'Sieben Tage',
   'Zieltempo',
   'Freies Gehen',
+  'Gegen meinen Freund',
 ]
 
 function pacer(speed, duration, title) {

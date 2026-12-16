@@ -575,6 +575,7 @@ export function createBook(api) {
       'Mittlere Dauer und Geschwindigkeit',
       'Ein Kilometer in deinem Tempo',
       'Ohne Vergleich',
+      c.partner?.ghost ? escapeText(c.partner.player) : 'Am Bahnhof einen Laufgeist importieren',
     ]
     return (
       button('Multiversum · fünf Gegner', () => open('Multiversum'), 'go') +
@@ -588,7 +589,7 @@ export function createBook(api) {
               change()
             },
             c.rival === i ? 'chosen' : '',
-            i === 3 && !Number.isFinite(best),
+            (i === 3 && !Number.isFinite(best)) || (i === 7 && !c.partner?.ghost),
           ),
         )
         .join('') +

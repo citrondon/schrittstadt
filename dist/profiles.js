@@ -8,8 +8,8 @@ export const esc = (value) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   )
-export const validName = (s) =>
-  typeof s === 'string' && s === s.trim() && s.length > 0 && s.length <= 24 && !/[<>\p{C}]/u.test(s)
+import { validName } from './exchange.js'
+export { validName }
 const key = 'schrittstadt.profiles.1'
 export function profiles(storage) {
   // The original database and receiver remain in place, even on an interrupted upgrade.

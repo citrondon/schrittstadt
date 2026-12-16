@@ -1,3 +1,4 @@
+import { validateCard } from './exchange.js'
 import { initFrontier, progressFrontier, checkFrontier } from './frontier.js'
 import { initUniverse, progressUniverse, checkUniverse } from './universe.js'
 import { initLife, progressLife, checkLife, remember, wristLoot } from './life.js'
@@ -502,6 +503,7 @@ export function bonus(c, output) {
   for (const p of Object.values(c.pets.list)) if (p.role) output[jobs[p.role - 1]] += xp(p)
 }
 export function checkWorld(c) {
+  if (c.partner !== undefined) validateCard(c.partner)
   checkLife(c)
   checkUniverse(c)
   checkFrontier(c)

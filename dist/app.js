@@ -1,3 +1,5 @@
+import { station } from './station.js'
+import { partnerRace } from './exchange.js'
 import { tutorial } from './tutorial.js'
 import { watchWizard } from './wizard.js'
 import { profiles, profilePanel } from './profiles.js'
@@ -271,6 +273,7 @@ function celebrate(message, fireworks = false) {
 }
 function setButtons() {
   const automatic = watchMode()
+  get('station8').disabled = demo || !ready || finishing
   get('guide8').disabled = demo || !ready || finishing
   get('watch').disabled = !ready || finishing || connecting
   get('watch').setAttribute('aria-pressed', String(automatic))
@@ -531,11 +534,13 @@ function begin(isDemo) {
   run.postStart = city.post.visits.reduce((sum, n) => sum + n, 0)
   run.eventStart = city.adventures.events
   run.rival = city.rival
+  if (run.rival === 7 && city.partner?.ghost) run.partner = city.partner.id
   run.target = city.target
   field = lineup(rounds, run.date, run.target, demo)
   watchMilestone = ''
   if (listening && weight) run.kcalPerKm = weight * 0.5
-  const reference = chooseGhost(rounds, run.date, run.rival, run.target)
+  const reference =
+    run.rival === 7 ? partnerRace(city.partner) : chooseGhost(rounds, run.date, run.rival, run.target)
   ghost = demo ? demoGhost() : reference.ghost
   ghostTitle = demo ? 'Beispielgeist' : reference.title
   previousLevel = levelFor(totalDistance())
@@ -649,7 +654,10 @@ const ui = {
   close,
   watch: showWatch,
   book: openBook,
-  station: () => openBook('Stadt'),
+  station: openStation,
+  rounds: () => rounds,
+  visit: () => openBook('Stadt'),
+  route: () => '',
   city: () => city,
   show,
   save,
@@ -670,6 +678,10 @@ const ui = {
     }
   },
 }
+function openStation() {
+  if (ready && !finishing && !demo) station(ui, profile)
+}
+get('station8').onclick = openStation
 function openProfiles() {
   if (!ready || finishing || demo) return
   profilePanel(ui, registry).home()
@@ -697,6 +709,7 @@ function showMenu() {
             ['Rundgang', () => tour.open()],
           ]
         : []),
+      ...(!demo ? [['Freundschaftsbahnhof · F8', openStation]] : []),
       ['Stadt & Spielwelt', () => openBook('Stadt'), 'primary'],
       ['Stadtviertel, Tiefsee & Königreiche', () => openBook('Stadtviertel')],
       ['Universum & Stadt-TV', () => openBook('Planet')],
@@ -947,6 +960,7 @@ document.addEventListener('keydown', (e) => {
     k: () => openBook('Atlas'),
     m: sound,
     f: fullscreen,
+    f8: openStation,
     escape: showMenu,
   }
   const fn = keys[e.key.toLowerCase()]
@@ -1028,7 +1042,8 @@ async function init() {
       speed = active.speed
       if (run.watch) stale = true
       else changeSpeed(run, 0)
-      const reference = chooseGhost(rounds, run.date, run.rival, run.target)
+      const reference =
+        run.rival === 7 ? partnerRace(city.partner) : chooseGhost(rounds, run.date, run.rival, run.target)
       ghost = reference.ghost
       ghostTitle = reference.title
       finishedRace = !!run.result
