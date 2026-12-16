@@ -1,4 +1,3 @@
-import { options } from './city.js'
 import { use, ctx } from './scenery.js'
 import { walker } from './scene.js'
 import { hamster } from './art.js'
@@ -71,22 +70,13 @@ export function profilePanel(api, registry) {
       '<form class="friendsForm" id="identity"><canvas id="portrait" width="100" height="51"></canvas>' +
         nameField('player', 'Spielername', newProfile ? '' : me.player) +
         nameField('town', 'Stadtname', newProfile ? '' : me.town) +
-        (newProfile
-          ? ''
-          : nameField('petName', 'Hamster', c.name) +
-            '<label>Jackenfarbe<select id="jacket">' +
-            options.Jacke.map(
-              (v, i) => '<option ' + (c.style.Jacke === i ? 'selected' : '') + '>' + v + '</option>',
-            ).join('') +
-            '</select></label>') +
+        (newProfile ? '' : nameField('petName', 'Hamster', c.name)) +
         '<p role="status"></p><button class="action primary">' +
         (newProfile ? 'Anlegen und wechseln' : 'Speichern') +
         '</button></form>',
       [['Zurück', home]],
     )
-    const preview = () => portrait(get('portrait'), c, get('jacket')?.selectedIndex ?? 0)
-    if (get('jacket')) get('jacket').onchange = preview
-    preview()
+    portrait(get('portrait'), c)
     get('identity').onsubmit = async (e) => {
       e.preventDefault()
       const [player, town, pet] = ['player', 'town', 'petName'].map((id) => get(id)?.value.trim())
@@ -97,7 +87,6 @@ export function profilePanel(api, registry) {
       if (newProfile) return api.switchTo(registry.add(player, town))
       Object.assign(me, { player, town })
       c.name = pet
-      c.style.Jacke = get('jacket').selectedIndex
       registry.persist()
       api.save()
       then()
@@ -118,7 +107,8 @@ export function profilePanel(api, registry) {
           ? '<p>Zum Wechseln erst die Runde und den Uhrenempfang beenden.</p>'
           : '<p>Jedes Profil hat eine eigene Stadt, Chronik und Uhr. Profile sind lokal auf diesem Browser gespeichert.</p>'),
       [
-        ['Profil bearbeiten', () => edit(), 'primary'],
+        ['Ankleideraum', () => api.studio(home), 'primary'],
+        ['Profil bearbeiten', () => edit()],
         ...(!busy
           ? [
               ...registry.list

@@ -1,3 +1,4 @@
+import { swatches } from './looks.js'
 import { box, oval, line, ctx, glow, gradient, random, use, pine } from './scenery.js'
 import { worlds, items, tier } from './city.js'
 const ink = '#160f30',
@@ -5,7 +6,8 @@ const ink = '#160f30',
 export function hamster(x, y, t, state) {
   const rank = state.city.previewTier ?? tier(state.city.meters)
   const { speed, celebrate, coffee, city } = state
-  const rim = rank > 0 ? '#84c2de' : '#df8c4c'
+  const look = city.style
+  const rim = look.Laufrad ? swatches.Laufrad[look.Laufrad] : rank > 0 ? '#84c2de' : '#df8c4c'
   const spin = state.stridePhase
   oval(x, y + 1, 19, 3, '#15183488')
   box(x - 14, y - 4, 28, 5, ink)
@@ -41,7 +43,17 @@ export function hamster(x, y, t, state) {
   const jump = celebrate ? Math.abs(Math.sin(t * 8)) * 5 : speed ? Math.sin(spin * 2) * 1.5 : 0
   const sy = y - 13 - Math.round(jump)
   oval(x - 2, sy, 9, 6, ink)
-  oval(x - 2, sy, 8, 5, rank >= 8 ? '#96bfea' : '#dc7a3d')
+  oval(
+    x - 2,
+    sy,
+    8,
+    5,
+    look.Fell
+      ? ['', '#373044', '#d4e5fc', '#884034', '#b99066', '#68768d', '#63322a', '#e98364'][look.Fell]
+      : rank >= 8
+        ? '#96bfea'
+        : '#dc7a3d',
+  )
   for (const dx of [-5, 4]) {
     const ear = sy - 8
     oval(x + dx, ear, 3, 3, ink)
@@ -49,10 +61,14 @@ export function hamster(x, y, t, state) {
     box(x + dx - 1, sy + 5 + (speed ? Math.sin(spin * 2 + dx) : 0), 4, 2, '#f8a27a')
   }
   oval(x + 1, sy - 3, 8, 6, ink)
-  oval(x + 1, sy - 3, 7, 5, '#ffae53')
+  oval(x + 1, sy - 3, 7, 5, swatches.Fell[look.Fell])
   oval(x + 1, sy, 7, 3, cream)
   oval(x, sy + 2, 5, 3, rank >= 6 ? '#32324b' : cream)
   for (const dx of [-3, 5]) {
+    if (look.Fell === 1) {
+      oval(x + dx, sy - 3, 2, 2, '#44384c')
+      box(x + dx, sy - 4, 1, 1, cream)
+    }
     box(x + dx, sy - 4, 2, !speed && !coffee && !celebrate ? 1 : 3, ink)
     if (rank === 7 || city.style.Kostüm === 1) box(x + dx - 1, sy - 5, 4, 4, ink)
   }
@@ -67,6 +83,26 @@ export function hamster(x, y, t, state) {
   if (city.style.Kostüm === 3 || rank === 9) {
     box(x - 8, sy - 10, 17, 2, '#a2edfc')
     box(x + 9, sy - 9, 1, 10, '#b7edff')
+  }
+  if (look.Halstuch) {
+    const color = swatches.Halstuch[look.Halstuch]
+    box(x - 6, sy + 1, 13, 2, color)
+    box(x - 7, sy + 2, 3, 4, color)
+    if (look.Halstuch === 4) box(x + 1, sy + 1, 2, 2, '#fd6454')
+  }
+  if (look.Mütze === 1) {
+    oval(x - 1, sy - 9, 6, 2, '#d33a59')
+    box(x - 2, sy - 12, 2, 2, cream)
+  }
+  if (look.Mütze === 2) {
+    box(x - 5, sy - 9, 12, 2, ink)
+    box(x - 3, sy - 14, 8, 6, ink)
+    box(x - 3, sy - 11, 8, 1, '#fdb44b')
+  }
+  if (look.Mütze === 3) {
+    for (let j = 0; j < 4; j++)
+      oval(x - 5 + 2 * Math.cos(j * 1.57), sy - 8 + 2 * Math.sin(j * 1.57), 1, 1, '#ff81b7')
+    box(x - 6, sy - 9, 2, 2, '#ffda4e')
   }
   if (coffee && !speed) {
     box(x + 5, sy + 1, 6, 5, cream)

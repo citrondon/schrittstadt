@@ -1,3 +1,4 @@
+import { studio } from './studio.js'
 import { updatePanel, confirmUpdate } from './updates.js'
 import { visit, routeDetails } from './visits.js'
 import { station } from './station.js'
@@ -223,6 +224,7 @@ const openBook = createBook({
   event: triggerEvent,
   scene: () => scene,
   time,
+  studio: (back) => studio(ui, back),
   watch: showWatch,
   demoStart: secondary,
   exportData() {
@@ -572,7 +574,7 @@ function adjust(step) {
 }
 
 function show(title, body, buttons = []) {
-  dialog.classList.remove('book', 'friends', 'visiting')
+  dialog.classList.remove('book', 'friends', 'visiting', 'studio', 'quest')
   dialog.scrollTop = 0
   text('heading', title)
   const content = get('content')
@@ -653,7 +655,9 @@ function showGoals() {
 }
 const busy = () => !ready || !!run || listening || connecting || finishing
 const ui = {
+  demo: () => demo,
   close,
+  studio: (back) => studio(ui, back),
   watch: showWatch,
   book: openBook,
   station: openStation,

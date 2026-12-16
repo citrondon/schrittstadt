@@ -1,3 +1,4 @@
+import { initLooks, checkLooks } from './looks.js'
 import { validateCard } from './exchange.js'
 import { initFrontier, progressFrontier, checkFrontier } from './frontier.js'
 import { initUniverse, progressUniverse, checkUniverse } from './universe.js'
@@ -179,6 +180,7 @@ export function festival(date = new Date()) {
           : ''
 }
 export function upgradeWorld(c, rounds = []) {
+  initLooks(c)
   if (c.version === 4) {
     if (c.post === undefined) {
       c.post = newPost()
@@ -503,6 +505,7 @@ export function bonus(c, output) {
   for (const p of Object.values(c.pets.list)) if (p.role) output[jobs[p.role - 1]] += xp(p)
 }
 export function checkWorld(c) {
+  checkLooks(c)
   if (c.partner !== undefined) validateCard(c.partner)
   if (c.tradeRoute !== undefined) {
     const r = c.tradeRoute

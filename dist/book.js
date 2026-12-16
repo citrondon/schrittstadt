@@ -13,7 +13,6 @@ import {
   catalog,
   items,
   events,
-  options,
   weatherNames,
   times,
   seasons,
@@ -91,14 +90,6 @@ const wallet = (c) =>
   '<span>EP <b>' +
   num(c.meters / 10) +
   '</b></span></div>'
-const requirements = {
-  Jacke: ['', 'Die ersten Schritte', '', 'Frühaufsteher'],
-  Hut: ['', '', 'Marathon', 'Stromanbieter'],
-  Kostüm: ['', '', 'Nachtwanderer', 'Weltenbummler'],
-  Schuhe: ['', '', 'Geisterjäger'],
-  Brille: ['', 'Kaffeeläufer'],
-  Geist: ['', '', 'Hamstermillionär'],
-}
 function regionPreview(canvas, index) {
   const before = ctx
   use(canvas.getContext('2d'))
@@ -682,7 +673,9 @@ export function createBook(api) {
       num(c.meters / 10) +
       ' EP · ' +
       c.awards.length +
-      ' / 10 Erfolge</p>' +
+      ' / ' +
+      achievements(c, api.rounds()).length +
+      ' Erfolge</p>' +
       achievements(c, api.rounds())
         .map(([name, _, desc]) =>
           row(
@@ -701,30 +694,8 @@ export function createBook(api) {
   }
   function closet(c) {
     return (
-      '<div class="range">' +
-      Object.entries(options)
-        .map(([key, values]) => {
-          const locked = (i) => {
-            const needed = requirements[key]?.[i]
-            if (needed && !c.awards.includes(needed)) return needed
-            if (key === 'Begleiter' && i === 2 && c.meters < 5000) return '5 km'
-            if (key === 'Begleiter' && i === 3 && !c.album.includes(3)) return 'Weißer Fuchs'
-            return ''
-          }
-          return dropdown(
-            key,
-            values.map((v, i) => v + (locked(i) && !api.demo() ? ' · ' + locked(i) : '')),
-            c.style[key],
-            key,
-            (i) => {
-              if (!api.demo() && locked(i)) return redraw('Benötigt ' + locked(i))
-              c.style[key] = i
-              change()
-            },
-          )
-        })
-        .join('') +
-      '</div><p>' +
+      button('Ankleideraum öffnen', () => api.studio(), 'go') +
+      '<p>Probiere Looks für deine Figur und deinen Hamster aus. Du kannst drei Lieblingsoutfits speichern.</p><p>' +
       escapeText(c.bonus.filter((v) => !v.includes('|')).join(' · ')) +
       '</p>' +
       button('Ansehen', () => dialog.close(), 'go')

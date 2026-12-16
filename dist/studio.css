@@ -1,0 +1,181 @@
+dialog.studio {
+  width: min(92vw, 866px);
+  padding: clamp(14px, 2.4vw, 27px);
+  max-height: 94dvh;
+}
+.studio .dialogHead {
+  margin-bottom: 14px;
+}
+.studio h2 {
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+.atelier {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.atelier > * {
+  min-width: 0;
+}
+.mirror canvas,
+.questArt {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+  background: #121332;
+  border: 3px solid #100f2c;
+  outline: 1px solid #746795;
+  border-radius: 8px;
+}
+.atelier button {
+  background: #282b51;
+  border: 2px solid #484e79;
+  border-radius: 6px;
+  color: #ece9ff;
+  font:
+    600 0.87rem/1.1 'Space Grotesk',
+    sans-serif;
+  min-height: 37px;
+  padding: 7px;
+  overflow-wrap: anywhere;
+  transition: background 0.12s;
+}
+.atelier button:hover:not(:disabled) {
+  background: #404574;
+}
+.atelier button[aria-pressed='true'] {
+  background: #394266;
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+.atelier button:disabled,
+.bar86 button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.choices86,
+.bar86,
+#slots,
+.chips86,
+.colors86 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.choices86 button {
+  font: 400 1.4rem/1 Jersey;
+}
+.choices86 button[aria-pressed='true'] {
+  background: #ffcf53;
+  color: #291c38;
+  border-color: #fff1b6;
+  box-shadow: inset 0 -3px #d48743;
+}
+.chips86 {
+  margin: 12px 0;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #424669;
+}
+.colors86 button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-direction: column;
+  position: relative;
+  min-height: 48px;
+}
+.colors86 button[style]::before {
+  content: '';
+  display: block;
+  width: 25px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--swatch);
+  box-shadow:
+    inset 0 -4px #25173936,
+    0 0 0 2px #161734;
+}
+.locked86::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 5px;
+  width: 7px;
+  height: 6px;
+  background: #ffdd86;
+  box-shadow:
+    0 -3px 0 -1px #262947,
+    0 -4px 0 0 #ffdd86;
+  border-radius: 1px;
+}
+.mirror .choices86 {
+  margin: 9px 0 12px;
+}
+.favorites strong {
+  display: block;
+  color: #ffdd95;
+  font: 400 1.5rem Jersey;
+  margin-bottom: 6px;
+}
+#slots > div {
+  display: grid;
+  gap: 4px;
+}
+#slots button + button {
+  background: #161833;
+  color: #c2c7ee;
+  min-height: 30px;
+  font-size: 0.8rem;
+}
+#need86,
+.hint86 {
+  color: #ffdc91;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  padding-top: 10px;
+}
+.bar86 {
+  margin-top: 12px;
+  grid-template-columns: 1fr 1fr 1.3fr;
+}
+.bar86 .action {
+  margin: 0;
+  font-size: clamp(1.15rem, 4vw, 1.65rem);
+}
+@media (max-width: 680px) {
+  .atelier {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .mirror canvas {
+    max-height: 27dvh;
+    object-fit: contain;
+  }
+  .atelier button {
+    font-size: 0.8rem;
+    min-height: 33px;
+    padding: 5px;
+  }
+  .atelier .choices86 button {
+    font-size: 1.25rem;
+  }
+  .favorites strong {
+    font-size: 1.25rem;
+  }
+  .colors86 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .chips86 {
+    margin: 7px 0;
+    padding-bottom: 8px;
+  }
+  .bar86 {
+    position: sticky;
+    bottom: -14px;
+    background: #191c3b;
+    padding: 9px 0;
+    z-index: 2;
+  }
+}
