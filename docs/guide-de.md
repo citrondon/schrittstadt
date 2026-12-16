@@ -1,4 +1,4 @@
-# Schrittstadt 10.1.1 · Schritte mit Handy oder Uhr
+# Schrittstadt 10.2.0 · Schritte mit Handy oder Uhr
 
 Schrittstadt läuft auf deinem eigenen Rechner. Du kannst direkt mit dem Laufband losgehen, eine Stadt bauen und mit Freunden online oder über Stadtdateien spielen. Der PC steuert das Laufband nicht. Stelle das Tempo mit deiner Fernbedienung ein.
 
@@ -12,6 +12,10 @@ Für den Start aus dem Quellcode folge der [Anleitung im README](../README.md#st
 4. Über den Stadtnamen oben wechselst du zwischen lokalen Profilen. Mit **Esc → Spiel & Optionen → Ortsschild-Quest** kannst du die sechs Stationen wiederholen. **Esc → Spiel speichern & schließen** beendet auch den lokalen Starter. Schließt du nur den Tab, läuft der Starter weiter.
 
 Falls bereits eine ältere Ausgabe läuft, beende und speichere zuerst die Runde, stoppe den bisherigen Starter und öffne dann die neue Ausgabe. Der ursprüngliche Spielstand bleibt im ersten Profil. Das Löschen der Browserdaten entfernt lokale Spielstände. Unter **Einstellungen & Sicherung** kannst du deine eigene Sicherung herunterladen und später wieder einlesen. Profile sind keine passwortgeschützten Konten. Personen mit Zugriff auf dasselbe Browserprofil können zwischen ihnen wechseln.
+
+## In der 3D-Stadt unterwegs
+
+Drücke **3**, um deine Stadt schräg von oben zu sehen. Gehe mit **WASD** oder klicke auf einen Weg. Ziehe mit der Maus, um die Kamera zu drehen, und zoome mit dem Mausrad. Mit **V** wechselst du zwischen Übersicht und Ego-Ansicht. Mit **1** verlässt du die 3D-Ansicht. Für 3D brauchst du einen Browser mit WebGL 2.
 
 ## Schnell zum Ziel
 
@@ -101,7 +105,7 @@ Für den zusätzlichen Oberflächentest starte den lokalen Testserver mit eigene
 
 Die JavaScript-Tests verwenden Node 24. Für Windows wird zusätzlich NSIS mit makensis im Suchpfad benötigt, für Linux squashfs-tools. Der Linux-Build prüft die SHA-256-Prüfsumme der AppImage-Laufzeit. Pakete liegen anschließend im Ordner `release`. Der mitgelieferte Workflow kann ausschließlich manuell ausgelöst werden.
 
-Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.1.2` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
+Zum Erstellen einer neuen Spielversion verwendet der Herausgeber `python packaging/sign_update.py 10.2.1` mit der tatsächlich vorgesehenen neuen Nummer. Dabei entstehen zwei signierte Pakete. Der private Ed25519-Schlüssel liegt außerhalb des Projekts unter `~/.local/share/schrittstadt/signing/friends-update.key`. Bewahre eine geschützte Kopie separat auf. Der Schlüssel gehört weder in Git noch in ein Installationspaket. Bei Verlust ist ein vollständiger neuer Starter mit neuem öffentlichem Schlüssel nötig.
 
 ### Online-Dienst im Testbetrieb
 

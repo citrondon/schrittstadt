@@ -1,8 +1,8 @@
-# Schrittstadt 10.1.1 auf PC und Android
+# Schrittstadt 10.2.0 auf PC und Android
 
 **Schon gekoppelt?** Beende deine Runde und den alten PC-Starter. Installiere das Desktop-Paket und die Android-App 1.4 über die vorhandenen Versionen. Deine Kopplung bleibt erhalten. Wähle am PC **Uhrsymbol → Empfang aktivieren** und öffne am Handy **Live mit dem Handy**. Warte, bis offene Runden abgeglichen sind.
 
-1. Lade auf der [Downloadseite](https://github.com/citrondon/schrittstadt/releases/tag/v10.1.1) für Windows **Schrittstadt-Setup.exe** oder für Linux **Schrittstadt-x86_64.AppImage** herunter. Unter Linux die Datei ausführbar machen. Beende vorher den alten Starter. Öffne das Spiel im gewohnten Browserprofil.
+1. Lade auf der [Downloadseite](https://github.com/citrondon/schrittstadt/releases) für Windows **Schrittstadt-Setup.exe** oder für Linux **Schrittstadt-x86_64.AppImage** herunter. Unter Linux die Datei ausführbar machen. Beende vorher den alten Starter. Öffne das Spiel im gewohnten Browserprofil.
 2. Wähle **Mit Android-Handy** oder später **Uhrsymbol → Handy koppeln**. Verbinde das Handy mit dem Heim-WLAN des PCs. Der PC kann per LAN angeschlossen sein.
 3. Scanne den ersten QR-Code mit der Handykamera und installiere **Schrittstadt-Import.apk** auf Android 14 oder neuer. Falls Android nachfragt, erlaube die Installation für diesen Download und entziehe dem Browser die Erlaubnis danach wieder. Öffne **Schrittstadt Import → Live mit dem Handy**.
 4. Wähle am PC **Kopplungscode anzeigen** und am Handy **QR-Code scannen**. Erlaube die Kamera oder gib den Code von Hand ein. Der Code gilt drei Minuten und ersetzt nach erfolgreicher Kopplung das bisherige Handy dieses Profils. Teile ihn mit niemandem.

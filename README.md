@@ -1,10 +1,10 @@
-# Schrittstadt 10.1.1
+# Schrittstadt 10.2.0
 
 Schrittstadt is a German-language pixel-art city builder for treadmill walks. Your walking distance grows a town, earns resources, and unlocks buildings and adventures for you and your hamster. Set the treadmill speed with its own controls.
 
 ![Schrittstadt's village path at the start of a new game](docs/schrittstadt.png)
 
-[Download für Windows, Linux und Android](https://github.com/citrondon/schrittstadt/releases/tag/v10.1.1) · [Deutsche Anleitung](docs/guide-de.md) · [Android-Handy einrichten](docs/android.md) · [Pixel Watch einrichten](docs/guide-de.md#pixel-watch-2-einrichten)
+[Download für Windows, Linux und Android](https://github.com/citrondon/schrittstadt/releases) · [Deutsche Anleitung](docs/guide-de.md) · [Android-Handy einrichten](docs/android.md) · [Pixel Watch einrichten](docs/guide-de.md#pixel-watch-2-einrichten)
 
 ## Start the game
 

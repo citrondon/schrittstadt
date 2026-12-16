@@ -1,3 +1,11 @@
+# Schrittstadt 10.2.0
+
+- Die 3D-Kamera folgt dir schräg von oben, auch bei Besuchen. Mit **3** öffnest du die 3D-Ansicht und mit **V** wechselst du zwischen Übersicht und Ego-Perspektive.
+- Figuren, Hamster und Beete übernehmen die gespeicherten Designs. Gebäude, saisonale Bäume, Abendbeleuchtung und Spaziergänger machen die Stadt lebendiger.
+- Die Bedienelemente im Stadt- und Figureneditor bleiben auch auf kleineren Bildschirmen erreichbar.
+
+Unter Windows kannst du das vollständige Setup verwenden. Für Version 10.1.1 genügt auch das signierte Windows-Update im Menü **Esc → Spiel & Optionen → Offline-Updates**. Die Android-App 1.4 und die Wear-OS-App bleiben kompatibel.
+
 # Schrittstadt 10.1.1
 
 - Correct walking-time estimates for grouped step updates. Preserve manual kilometre records when adding sensor data.

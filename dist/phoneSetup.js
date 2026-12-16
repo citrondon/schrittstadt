@@ -56,7 +56,7 @@ export function phoneGuide({ show, profile, connect, stop, close, receiver, watc
     renewing = false
   function report() {
     // Whitelist only fixed labels, never copy device or training data.
-    return ['Schrittstadt 10.1.1', ...checks(last, failed).map((r) => r.join(' · '))].join('\n')
+    return ['Schrittstadt 10.2.0', ...checks(last, failed).map((r) => r.join(' · '))].join('\n')
   }
   async function copy() {
     const target = el('pairInfo')
