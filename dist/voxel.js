@@ -1,4 +1,7 @@
-import { hostModel, playerModel, hamsterModel, gardenModel } from './voxelLooks.js'
+import { streetBuilding, treeModel, verge, fence } from './voxelTown.js'
+import { streetLight } from './voxelLight.js'
+import { streetRoutes, streetLife } from './voxelWalks.js'
+import { residentModel, hostModel, playerModel, hamsterModel, gardenModel } from './voxelLooks.js'
 import { hamsterRim } from './looks.js'
 import { paints, signboard, flag } from './heraldry.js'
 import { buildDistrict, ferris } from './district.js'
@@ -38,6 +41,11 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
   const sun = new T.DirectionalLight(0xffe6bc, 2.2),
     sky = new T.HemisphereLight(0xfffaff, 0x89758f, 1.9)
   scene.add(sun, sky)
+  const light = streetLight(scene)
+  let evening = false,
+    season = 0,
+    detail = true,
+    daylight = 2.1
   const geom = new T.BoxGeometry(1, 1, 1),
     mat = new T.MeshLambertMaterial({ flatShading: true }),
     lamp = new T.MeshBasicMaterial()
@@ -91,8 +99,6 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     actors = [],
     blocked = new Set(),
     signature = '',
-    skyStart = 0,
-    starStart = 0,
     c,
     room = -1,
     inside = '',
@@ -124,7 +130,8 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
   }
   const floorAt = (u, v) => floors.get(key(u, v)) ?? 0
   const actionButton = document.getElementById('placeAction')
-  let hostSpot,
+  let residents,
+    hostSpot,
     district = -1,
     guest = 0,
     rideStart = -1,
@@ -220,16 +227,50 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     scenery.push(group)
     return group
   }
-  function revealPlayer() {
+  // Cull whole blocks of plots. Camera movement within the same visible set
+  // needs no new static instance buffer, even while the residents are walking.
+  const chunks = new Map(),
+    transparent = new Set()
+  const frustum = new T.Frustum()
+  let previousView
+  function groupPlots() {
+    for (const [index, list] of [geometry, glow].entries())
+      for (const part of list) {
+        const [u, y, v, w, h, d] = part
+        const cell = Math.floor(u / 3) + 128 * Math.floor(v / 3)
+        if (!chunks.has(cell)) chunks.set(cell, { bounds: new T.Box3(), lists: [[], []], visible: false })
+        const chunk = chunks.get(cell)
+        chunk.lists[index].push(part)
+        chunk.bounds.expandByPoint(crossing.set(u - w / 2, y, v - d / 2))
+        chunk.bounds.expandByPoint(crossing.set(u + w / 2, y + h, v + d / 2))
+      }
+  }
+  function drawTown() {
     const overview = overhead()
-    if (!overview && !pool[3]?.count) return
+    let changed = previousView !== overview
+    previousView = overview
+    if (!overview) {
+      if (!changed) return
+      drawBoxes(0, geometry)
+      drawBoxes(1, glow, lamp)
+      for (const item of scenery) item.hidden = false
+      transparent.clear()
+      placard.material.opacity = 1
+      if (pool[3]) pool[3].count = 0
+      return
+    }
+    eye.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse))
+    for (const chunk of chunks.values()) {
+      const visible = frustum.intersectsBox(chunk.bounds)
+      if (visible !== chunk.visible) changed = true
+      chunk.visible = visible
+    }
     sight.origin.set(x, 0.12, z)
     sight.direction.subVectors(eye.position, sight.origin).normalize()
     const maxDistance = eye.position.distanceToSquared(sight.origin)
-    let changed = false
     for (const item of scenery) {
       const hidden =
-        overview &&
         sight.intersectBox(item.bounds, crossing) !== null &&
         crossing.distanceToSquared(sight.origin) < maxDistance
       if (hidden === item.hidden) continue
@@ -237,34 +278,36 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       changed = true
       if (item.home) placard.material.opacity = hidden ? 0 : 1
       item.ranges.forEach(([start, end], index) => {
-        if (start === end) return
-        const batch = pool[index].instanceMatrix
         const list = index ? glow : geometry
         for (let i = start; i < end; i++) {
-          const [, b, , , h] = list[i]
-          // Change just the Y translation in the instanced matrix.
-          batch.array[i * 16 + 13] = hidden ? -100 : b + h / 2
+          if (hidden) transparent.add(list[i])
+          else transparent.delete(list[i])
         }
-        batch.needsUpdate = true
       })
     }
     if (!changed) return
-    const transparent = []
-    for (const item of scenery)
-      if (item.hidden) {
-        item.ranges.forEach(([start, end], index) => {
-          const list = index ? glow : geometry
-          for (let i = start; i < end; i++) transparent.push(list[i])
+    const visible = [[], []]
+    for (const chunk of chunks.values())
+      if (chunk.visible) {
+        chunk.lists.forEach((list, index) => {
+          for (const part of list) if (!transparent.has(part)) visible[index].push(part)
         })
       }
-    drawBoxes(3, transparent, faded)
+    drawBoxes(0, visible[0])
+    drawBoxes(1, visible[1], lamp)
+    if (transparent.size || pool[3]) drawBoxes(3, [...transparent], faded)
   }
   function building(k, p) {
-    const [u, v] = xy(k),
-      cat = items[p.name]?.category ?? 1
+    const [u, v] = xy(k)
     const wood = '#80423a',
       dark = '#413047',
       trim = '#fff0c1'
+    const planted = ['Baum', 'Park', 'Garten'].includes(p.name)
+    if (p.name !== 'Laterne' && p.name !== 'See' && !['Straße', 'Weg', 'Brücke'].includes(p.name)) {
+      if (!planted) light.shade(u, v, 1.1, 1.08)
+      if (evening && !planted && !['Hamsterrad', 'Freizeitpark', 'Jahrmarkt', 'Bank'].includes(p.name))
+        light.doorstep(u, v)
+    }
     if (p.name === 'Hamsterrad' || p.name === 'Freizeitpark' || p.name === 'Jahrmarkt') {
       const hamster = p.name === 'Hamsterrad'
       const rim = hamster ? hamsterRim(c.style, tier(c.meters)) : '#f99134'
@@ -283,18 +326,37 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     }
     if (p.name === 'See') {
       box(u, 0, v, 1, 0.03, 1, '#44aac5')
+      if (detail) {
+        box(u - 0.18, 0.03, v + 0.16, 0.23, 0.008, 0.035, '#91dbe3')
+        box(u + 0.12, 0.03, v - 0.21, 0.17, 0.008, 0.03, '#85d5e0')
+      }
       return
     }
     if (p.name === 'Laterne') {
+      light.shade(u, v, 0.33, 0.35)
+      box(u, 0, v, 0.14, 0.12, 0.14, dark)
       box(u, 0, v, 0.065, 1.12, 0.065, dark)
+      box(u, 0.86, v, 0.23, 0.055, 0.23, dark)
+      box(u, 1.17, v, 0.15, 0.065, 0.15, dark)
       box(u, 1.1, v, 0.29, 0.07, 0.29, dark)
-      lit(u, 0.9, v, 0.18, 0.2, 0.18, '#ffde81')
+      if (evening) {
+        lit(u, 0.91, v, 0.19, 0.19, 0.19, '#fff0a1')
+        light.lamp(u, v, c.preferences.quality)
+      } else box(u, 0.91, v, 0.19, 0.19, 0.19, '#ffedb5')
       return
     }
-    if (['Baum', 'Park', 'Garten'].includes(p.name)) {
-      tree(u, v, 0.72, biomes[c.region][1])
+    if (planted) {
+      const color = biomes[c.region][1]
+      if (p.name === 'Baum') tree(u, v, 0.88, color)
+      else {
+        tree(u - 0.14, v - 0.07, 0.62, color)
+        fence(box, u, v - 0.42)
+        verge(box, u + 0.24, v + 0.2, p.name === 'Park' ? 0 : 2, detail)
+        verge(box, u - 0.21, v + 0.32, 1, detail)
+      }
       return
     }
+    if (streetBuilding(box, lit, u, v, p, evening, detail)) return
     const home = p.name === 'Zuhause' ? c.design : null
     if (home) {
       const roof = 0.9 + (p.level - 1) * 0.25
@@ -307,19 +369,12 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         box(u + post, roof, v + 0.15, 0.046, 0.52, 0.05, wood)
       gardenModel(box, u, v, home.Garten)
     }
-    const height = 0.65 + p.level * 0.25 + (p.name === 'Hochhaus' ? 1.8 : 0),
-      color = [
-        '#99ad7e',
-        '#db995d',
-        '#efbb73',
-        '#9ecaae',
-        '#8498bf',
-        '#e3a9a0',
-        '#9ac6cf',
-        '#b0a7d6',
-        '#e6ac65',
-      ][cat]
-    box(u + 0.04, 0.003, v + 0.05, 0.96, 0.006, 0.98, '#77685c')
+    const cabin = p.name === 'Hütte'
+    const height = (cabin ? 0.47 : 0.65) + p.level * 0.25
+    const color = cabin ? '#a36742' : '#f1c497'
+    const tiles = cabin ? ['#653d39', '#7b4a3c'] : ['#b84235', '#d15438']
+    const pane = evening ? lit : box
+    const glass = evening ? '#ffca69' : '#91cbd6'
     box(u, 0.01, v, 0.86, 0.12, 0.87, dark)
     box(u, 0.12, v, 0.82, height - 0.12, 0.82, home ? paints.Fassade[home.Fassade] : color)
     for (let j = 0; j < 4; j++)
@@ -330,10 +385,10 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         const y = 0.32 + n
         if (j < 2) {
           box(u + 0.245 * side, y, v + 0.415, 0.18, 0.23, 0.03, dark)
-          lit(u + 0.245 * side, y + 0.025, v + 0.434, 0.128, 0.16, 0.01, '#ffce79')
+          pane(u + 0.245 * side, y + 0.025, v + 0.434, 0.128, 0.16, 0.01, glass)
         } else {
           box(u + 0.42 * side, y, v, 0.034, 0.23, 0.18, dark)
-          lit(u + 0.44 * side, y + 0.025, v, 0.01, 0.16, 0.13, '#ffce79')
+          pane(u + 0.44 * side, y + 0.025, v, 0.01, 0.16, 0.13, glass)
         }
       }
     }
@@ -368,14 +423,14 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         1 - j * 0.16,
         0.079,
         1.02,
-        home ? paints.Dach[home.Dach] : cat === 4 ? '#48536d' : j % 2 ? '#bb493d' : '#ce5941',
+        home ? paints.Dach[home.Dach] : tiles[j % 2],
       )
     box(u - 0.27, height + 0.2, v - 0.24, 0.12, 0.34, 0.14, wood)
   }
   function tree(u, v, s, color) {
-    box(u, 0, v, 0.13 * s, 0.7 * s, 0.13 * s, '#7c5039')
-    for (let n = 0; n < 3; n++)
-      box(u, s * (0.42 + 0.32 * n), v, (0.88 - n * 0.21) * s, 0.42 * s, (0.88 - n * 0.21) * s, color)
+    const kind = Math.floor(hash(u + 9, v + 6) * 3)
+    treeModel(box, u, v, s, color, kind, season, detail)
+    light.shade(u, v, 0.91 * s, 0.9 * s)
   }
   function landmark(u, v, i, green) {
     if (i < 3) {
@@ -428,6 +483,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     box(u, 0, v, 0.18, 1.55, 0.18, '#874b73')
   }
   function rebuild(s) {
+    light.clear()
     geometry = []
     glow = []
     blocked.clear()
@@ -435,11 +491,16 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     wheels.length = 0
     floors.clear()
     scenery.length = 0
+    previousView = undefined
+    chunks.clear()
+    transparent.clear()
     if (pool[3]) pool[3].count = 0
     placard.material.opacity = 1
     const i = c.region,
       [base, green, air, stone] = biomes[i],
       winter = s.climate.season === 4 && i < 3
+    detail = c.preferences.quality > 0
+    season = i < 3 ? s.climate.season : 0
     const night = s.climate.phase >= 5 || i >= 6,
       skyColor =
         room >= 0 ? '#52394e' : night && i < 6 ? '#372f62' : s.climate.phase === 1 && i < 6 ? '#f7ac8e' : air
@@ -449,9 +510,14 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       room >= 0 ? 8 : c.preferences.range * 0.31,
       room >= 0 ? 16 : c.preferences.range,
     )
-    sky.intensity = room >= 0 ? 2.3 : night ? 1.12 : 2.05
-    sun.intensity = night ? 0.77 : 2.1
-    sun.position.set(-6, 10, 5)
+    evening = room < 0 && (night || s.climate.phase === 1 || s.climate.phase === 4)
+    sky.color.set(evening ? (night ? '#afc2ff' : '#ffd7bc') : '#fffaff')
+    sky.groundColor.set(evening ? '#765385' : '#89758f')
+    sky.intensity = room >= 0 ? 2.3 : night ? 1.22 : evening ? 1.82 : 2.05
+    sun.color.set(evening ? (night ? '#b9ccff' : '#ffb469') : '#ffe6bc')
+    daylight = night ? 0.86 : evening ? 1.67 : 2.1
+    sun.intensity = daylight
+    sun.position.set(-6, evening ? 6 : 10, 5)
     if (district >= 0) buildDistrict(c, district, guest, box, lit, blocked)
     else if (room >= 0) {
       box(4.5, -0.13, 3, 10, 0.13, 7, '#ad7050')
@@ -619,8 +685,8 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
             recordScenery(start, lights)
             blocked.add(k)
           } else if (rnd < 0.32) {
-            box(u, 0.01, v, 0.08, 0.15, 0.08, green)
-            box(u, 0.14, v, 0.145, 0.09, 0.13, shades[k % 6])
+            verge(box, u, v, k % 5, detail && i < 6)
+            if (k % 5 === 0) light.shade(u, v, 0.52, 0.36)
           } else if (rnd < 0.49) box(u, 0, v, 0.42, 0.009, 0.08, '#ffffff33'.slice(0, 7))
         }
       for (let j = 0; j < 24; j++) {
@@ -652,8 +718,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         box(30, 0.7, 33, 0.29, 0.8, 0.33, '#bdbacf')
       }
       // Sky details belong behind the horizon, never between the overhead camera and ground.
-      skyStart = geometry.length
-      starStart = glow.length
+      groupPlots()
       for (let j = 0; j < 90; j++)
         if (night)
           lit(
@@ -671,8 +736,8 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     }
     // The usual spot may have been built over in a visiting town.
     hostSpot = !activity && room < 0 ? greetingSpot() : null
-    drawBoxes(0, geometry)
-    drawBoxes(1, glow, lamp)
+    residents = room < 0 ? streetLife(streetRoutes(c, floors, free), c.people, !activity) : null
+    light.bake()
     if (!free(key(x, z))) {
       // A town can have a building on the usual spawn tile.
       let nearest = Infinity,
@@ -700,8 +765,6 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       eye.fov = fov
       eye.updateProjectionMatrix()
     }
-    pool[0].count = overview ? skyStart : geometry.length
-    pool[1].count = overview ? starStart : glow.length
     if (overview) {
       // Frame the player below centre to show more of the street ahead.
       const offset = distance * (Math.cos(elevation) - 0.235)
@@ -957,7 +1020,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
     if (!activity) tip.textContent = (near >= 0 ? c.plots[near].name + ' · ' : '') + controls
     tip.onclick = activity ? (room < 0 && near < 0 ? switchView : action) : null
     positionCamera()
-    revealPlayer()
+    drawTown()
     actors = []
     const travelled = Math.hypot(x - previousX, z - previousZ)
     if (travelled > 0) {
@@ -971,6 +1034,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         const a = (i * Math.PI) / 6
         move(x + Math.cos(a) * 0.235, ground + 0.006, z + Math.sin(a) * 0.235, 0.065, 0.009, 0.065, '#ffe57b')
       }
+      light.foot(x, z)
       playerModel(move, x, ground, z, visitorStyle ?? c.style, heading, travelled ? Math.sin(stepPhase) : 0)
     }
     closeFriend = -1
@@ -1012,27 +1076,28 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         move(u + 0.112, 0.3, v + 0.2, 0.023, 0.032, 0.02, '#291934')
         move(u + 0.05, 0.35, v + 0.13, 0.04, 0.05, 0.06, '#bf6231')
       }
-      if (hostSpot && Math.hypot(hostSpot[0] - x, hostSpot[1] - z) >= 0.5)
+      if (hostSpot && Math.hypot(hostSpot[0] - x, hostSpot[1] - z) >= 0.5) {
+        light.foot(...hostSpot)
         hostModel(move, hostSpot[0], floorAt(...hostSpot), hostSpot[1], c.style, t)
-      for (let j = activity ? 0 : 1; j < Math.min(28, c.people); j++) {
-        const u = 27.2 + ((j * 2.31 + t * 0.42) % 8.6),
-          v = j % 2 ? 29 : 33
-        if (blocked.has(key(u, v)) || c.life.trip?.team.includes(j) || c.frontier.sea.trip?.crew.includes(j))
-          continue
-        if (hostSpot && Math.hypot(u - hostSpot[0], v - hostSpot[1]) < 0.46) continue
-        if (Math.hypot(u - x, v - z) < 2.2) closeFriend = j
-        if (Math.hypot(u - x, v - z) < 0.88) continue
-        for (const a of [-1, 1]) {
-          const step = Math.sin(t * 7) * a
-          move(u + a * 0.044, 0.48, v + 0.098, 0.022, 0.03, 0.015, '#301e31')
-          move(u + a * 0.132, 0.22 + step * 0.042, v, 0.058, 0.155, 0.095, '#ffca85')
-          move(u + a * 0.067, floorAt(u, v), v + step * 0.05, 0.086, 0.055, 0.12, '#462f4a')
-          move(u + a * 0.066, 0.04, v + step * 0.05, 0.075, 0.16, 0.09, '#443065')
+      }
+      const walking = residents(
+        dt,
+        (j) => c.life.trip?.team.includes(j) || c.frontier.sea.trip?.crew.includes(j),
+        free,
+        hostSpot && { x: hostSpot[0], z: hostSpot[1] },
+        { x, z },
+      )
+      let nearestFriend = 2.2
+      for (const pose of walking) {
+        const { id } = pose
+        const distance = Math.hypot(pose.x - x, pose.z - z)
+        if (distance < nearestFriend) {
+          closeFriend = id
+          nearestFriend = distance
         }
-        move(u, 0.58, v + 0.087, 0.21, 0.03, 0.13, shades[(j + 1) % 6])
-        move(u, 0.18, v, 0.21, 0.23, 0.16, shades[j % 6])
-        move(u, 0.41, v, 0.19, 0.18, 0.19, '#ffca85')
-        move(u, 0.56, v, 0.22, 0.09, 0.21, '#5e393f')
+        if (distance < (overhead() ? 0.27 : 0.88)) continue
+        light.foot(pose.x, pose.z)
+        residentModel(move, pose, floorAt(pose.x, pose.z), shades[id % 6], shades[(id + 1) % 6], t)
       }
       c.transport.lines.forEach((l, i) => {
         if (l.type >= 4) {
@@ -1069,7 +1134,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
           )
         }
       if (s.climate.weather === 3 && t % 13 < 0.14) sun.intensity = 4
-      else sun.intensity = s.climate.phase >= 5 || c.region >= 6 ? 0.77 : 2.1
+      else sun.intensity = daylight
       // Fog distances start at the walker, not at the elevated camera.
       const offset = overhead() ? Math.hypot(eye.position.x - x, eye.position.y - 0.3, eye.position.z - z) : 0
       const foggy = s.climate.weather === 5
@@ -1109,6 +1174,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       const u = x - 0.48 * Math.cos(angle) - lead * Math.sin(angle),
         v = z + 0.48 * Math.sin(angle) - lead * Math.cos(angle)
       const clear = fits(u, v, 0.18) && (!hostSpot || Math.hypot(u - hostSpot[0], v - hostSpot[1]) > 0.43)
+      if (clear && room < 0) light.foot(u, v, 0.43)
       if (clear && (c.pets.buddy < 0 || !activity)) {
         const stride = travelled ? Math.sin(stepPhase) : 0
         hamsterModel(move, u, floorAt(u, v), v, c.style, rank, stride, overhead() ? heading : angle + 0.18)
@@ -1126,6 +1192,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
         }
       }
     }
+    light.draw(eye)
     drawBoxes(2, actors)
     if (placard.visible && reverse !== eye.position.z < placard.position.z)
       paintBoard(eye.position.z < placard.position.z)
@@ -1161,6 +1228,7 @@ export function createWorld(canvas, tip, activity, visitorStyle) {
       surface.dispose()
       mat.dispose()
       lamp.dispose()
+      light.dispose()
       faded.dispose()
       renderer.dispose()
     },

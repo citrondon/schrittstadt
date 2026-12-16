@@ -86,6 +86,31 @@ try {
     const second = frame()
     crowded.style.Hut = 2
     const fallback = diff(second, frame())
+    // Exercise both lighting batches and lower detail on a populated street.
+    for (const [x, name] of [
+      [29, 'Bäckerei'],
+      [30, 'Park'],
+      [33, 'Laterne'],
+      [34, 'Café'],
+      [35, 'Fabrik'],
+    ])
+      crowded.plots[point(x, 31)] = { name, level: 1 }
+    crowded.people = 28
+    crowded.revision++
+    const street = frame()
+    state.climate.phase = 6
+    const night = frame()
+    const lights = diff(street, night)
+    state.climate.season = 4
+    const snow = diff(night, frame())
+    crowded.preferences.quality = 0
+    const economy = frame()
+    const moving = diff(economy, frame(1.08))
+    const economyWidth = canvas.width
+    state.climate.phase = 2
+    state.climate.season = 1
+    crowded.preferences.quality = 2
+    const daylight = diff(street, frame())
     world.dispose()
     // The local first-person view also draws the dressed hamster, including inside the house.
     const localCanvas = canvas.cloneNode()
@@ -117,6 +142,11 @@ try {
     }
     return {
       repeat,
+      lights,
+      snow,
+      moving,
+      economyWidth,
+      daylight,
       modes,
       visitor,
       zoom,
@@ -135,6 +165,9 @@ try {
   })
   assert.equal(result.error, 0)
   assert.equal(result.repeat, 0)
+  assert.ok(result.lights > 10000 && result.snow > 1000 && result.moving > 0)
+  assert.equal(result.economyWidth, 380)
+  assert.equal(result.daylight, 0)
   assert.deepEqual(result.modes, [true, false, false, true, false, true])
   assert.equal(result.restored, 0)
   assert.equal(result.legacyHat, 0)

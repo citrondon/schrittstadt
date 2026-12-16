@@ -293,3 +293,23 @@ export function gardenModel(emit, x, z, type) {
     }
   }
 }
+
+export function residentModel(emit, pose, ground, shirt, accent, t) {
+  const { id, x, z, yaw, stride, wave } = pose
+  const p = model(emit, x, ground, z, 1, yaw)
+  const skin = swatches.Haut[id % swatches.Haut.length]
+  for (const side of sides) {
+    const step = stride * side
+    p(side * 6, Math.max(0, step * 2), step * 5, 8, 5.5, 12, '#462f4a')
+    p(side * 6, 4, step * 4, 7.5, 16, 9, '#443065')
+    p(side * 4.4, 46, 9.8, 2.2, 3, 1.5, ink)
+    if (wave && side === 1) {
+      p(14, 32, 0, 9, 6, 9, shirt)
+      p(18 + Math.sin(t * 7) * 1.5, 36, 0, 6, 12, 8, skin)
+    } else p(side * 13, 21, -step * 4, 6, 15, 9.5, skin)
+  }
+  p(0, 17, 0, 21, 23, 16, shirt)
+  p(0, 40, 0, 19, 18, 19, skin)
+  p(0, 55, 0, 22, 9, 21, swatches.Haar[id % 5])
+  p(0, 57, 9, 21, 3, 13, accent)
+}
