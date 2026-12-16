@@ -21,178 +21,227 @@ import { cottage, lamp, fence, bench, landmark } from './village.js'
 import { activity, companion, hamster, localSky, paintTile, regionArt, weather } from './art.js'
 import { items, styles } from './city.js'
 
-const hat = [
-  '.....xxxxxx.....',
-  '....xrrraarx....',
-  '...xraaarrrrx...',
-  '...xrrrrrrrrxxx.',
-  '...xdrrddddrrrxx',
-  '...xnnnnsppppx..',
-  '...xnnnppppxpx..',
-  '...xnnpfsppxpx..',
-  '....xnnspppppx..',
-  '.....xdsssssx...',
-  '...xxxddddxx....',
-  '..xbboxyyyox....',
-  '.xbttxxyyfyox...',
-  '.xbttxyyoyyyx...',
-  '.xbbbxyooyyyx...',
-  '.xbttxssxyyox...',
-  '..xxbxxxoooxx...',
-  '....xxxxxxxx....',
+// Each layer uses the same pixel grid. The face starts at row 5 and the feet end at row 24.
+const headwear = [
+  ['.....xxxxxx', '....xrrraarx', '...xraaarrrrx', '...xrrrrrrrrxxx', '...xdrrddddrrrxx'],
+  ['.....xxxxxx', '....xnnnnnnx', '...xnnnnnnnnx', '...xnnnnnnhnnx', '...xnnnnhhnnhx'],
+  [
+    '.......xx',
+    '...xx..xfx..xx',
+    '...xgxxgggxxgx',
+    '...xgggggggggx',
+    '...xgfggagggfx',
+    '...xgggggggggx',
+    '...xggggggggxx',
+  ],
+  [
+    '....xxxxxxxxx',
+    '....xzzzzzzzx',
+    '....xzzzzzzzx',
+    '....xzzzzzzzx',
+    '....xzzzzzzzx',
+    '....xrrrrrrrx',
+    '..xxxxxxxxxxxxx',
+    '..xzzzzzzzzzzzx',
+  ],
+  [
+    '.......xxx',
+    '......xWWWx',
+    '.......xxx',
+    '.....xxrrrxx',
+    '....xraarrrrx',
+    '...xrarrrrrrrx',
+    '..xxxxxxxxxxxxx',
+    '..xWWWWWWWWWWWx',
+  ],
+  [
+    '....xxxxxxxxx',
+    '....xfggggggx',
+    '....xfggggggx',
+    '....xrrrrrrrx',
+    '.xxxxxxxxxxxxxxx',
+    '.xfggggggggggggx',
+  ],
+]
+const hair = [
+  [],
+  ['..xxx', '.xnnnx', '.xoyox', 'xnnnx', 'xnnnx', 'xnhx', '.xx'],
+  ['...xxx', '..xnnnx', '.xnnnnnx', '.xnhnnx', '..xnnnnx', '...xxx'],
+  ['....xx', '...xnnx', '...xnnx', '..xnnnx', '...xnhx'],
+  ['..xxx', '.xnnnx', 'xnnnnnx', 'xnhhnnx', '.xnnnx', '..xxx'],
+  ['...xnn', '..xnnn', '..xnnn', '..xnnn', '..xnnh', '.xnnnnx', '.xnhnnx', '.xnhnhx', '..xnhx', '...xx'],
+]
+const hairStart = [0, 5, 4, 4, 1, 4]
+const face = ['...xnnnhsppppx', '...xnnnppppxpx', '...xnnpfsppxpx', '....xhhspppppx', '.....xdsssssx']
+const jacket = [
+  '.....xxxxxxx',
+  '.....xoyyyox',
+  '.....xxyyfyox',
+  '.....xyyoyyyx',
+  '.....xyooyyyx',
+  '.....xssxyyox',
+  '.....xxxoooxx',
+  '.....xxxxxxx',
+]
+const bag = ['...xxx', '..xbbx', '.xbttx', '.xbttx', '.xbbbx', '.xbttx', '..xxxx']
+const dragon = ['.xxxx', 'uxkkkx', '.xkxkx', 'uxkkkx', '.xkkbx', 'uxkbbx', '.xxxx']
+const glasses = [
+  [],
+  ['......xxxxxxx', '.........xzzx'],
+  ['......xxxxiixx', '.........xiWix', '..........xxx'],
+  ['......xxrrrrrx', '..........xaxx'],
 ]
 const legs = [
   [
-    '....xbbbllx.....',
-    '....xbbxxllx....',
-    '...xbbx..xllx...',
-    '..xnnx...xnnnx..',
+    '....xvvvllx.....',
+    '....xvvxxllx....',
+    '...xvvx..xllx...',
+    '..xqqx...xqqqx..',
     '..xwwx...xwwwx..',
     '...xx.....xxx...',
   ],
   [
-    '.....xbbllx.....',
-    '.....xbbllx.....',
-    '.....xbxllx.....',
-    '.....xnxllx.....',
-    '.....xwxnnnx....',
+    '.....xvvllx.....',
+    '.....xvvllx.....',
+    '.....xvxllx.....',
+    '.....xqxllx.....',
+    '.....xwxqqqx....',
     '.......xwwwx....',
   ],
   [
-    '....xllbbbx.....',
-    '...xllxxbbx.....',
-    '..xllx..xbbx....',
-    '.xnnx....xnnnx..',
+    '....xllvvvx.....',
+    '...xllxxvvx.....',
+    '..xllx..xvvx....',
+    '.xqqx....xqqqx..',
     '.xwwx....xwwwx..',
     '..xx......xxx...',
   ],
   [
-    '....xllxbbx.....',
-    '....xllxbbx.....',
-    '....xllxbbx.....',
-    '....xnnxbbx.....',
-    '....xwwxnnnx....',
+    '....xllxvvx.....',
+    '....xllxvvx.....',
+    '....xllxvvx.....',
+    '....xqqxvvx.....',
+    '....xwwxqqqx....',
     '.......xwwwx....',
   ],
 ]
 const colors = {
+  W: '#fff2cf',
+  i: '#aaddff',
+  g: '#ffcb48',
+  z: '#34274e',
+  k: '#72ba64',
+  u: '#ffa936',
   x: '#140e2b',
   r: '#ed3e43',
   a: '#ff8461',
   d: '#8e293e',
   n: '#492336',
-  s: '#db8252',
   p: '#ffcc8a',
   f: '#fff096',
   y: '#ffcd39',
-  o: '#e98824',
   b: '#23416a',
   t: '#37788a',
   l: '#425c8e',
   w: '#fff4d5',
 }
-const shade = (color) =>
-  'rgb(' + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.68)).join(',') + ')'
-export function walker(x, y, step, scale, ghost = false, villager = false, style) {
-  const phase = step < 0 ? 3 : Math.floor(step) % 4
-  const rows = hat.concat(legs[phase])
-  const base = y - Math.round(rows.length * scale)
-  ctx.save()
-  ctx.globalAlpha = ghost ? 0.77 : 1
-  oval(x, y, Math.round(8 * scale), 2, ghost ? '#75faff70' : '#29193787')
-  const bob =
-    style?.Laufstil === 2 ? -3 : step >= 0 && phase % 2 === 0 ? (style?.Laufstil === 1 ? -4 : -1) : 0
+const shades = new Map()
+function shade(color) {
+  if (!shades.has(color)) {
+    const channels = [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.68))
+    shades.set(color, 'rgb(' + channels.join(',') + ')')
+  }
+  return shades.get(color)
+}
+export function walker(
+  x,
+  y,
+  step,
+  scale,
+  ghost = false,
+  villager = false,
+  style,
+  { asleep = false, jump = 0 } = {},
+) {
+  const running = step >= 0
+  const glide = running && style?.Laufstil === 2
+  const phase = !running || glide ? 3 : Math.floor(step) % 4
+  const lift = glide ? 2 : running && phase % 2 === 0 ? (style?.Laufstil === 1 ? 2 : 0.5) : 0
+  const base = Math.round(y - jump - (24 + lift) * scale)
+  const cap = headwear[style?.Hut ?? 0]
+  const cut = style?.Frisur ?? 0
+  const mohawk = cut === 3 && style.Hut === 1
   const palette = style
     ? {
         ...colors,
         y: styles[style.Jacke],
         n: swatches.Haar[style.Haar],
         p: swatches.Haut[style.Haut],
-        s: shade(swatches.Haut[style.Haut]),
         l: swatches.Hose[style.Hose],
-        o: shade(styles[style.Jacke]),
         w: swatches.Schuhe[style.Schuhe],
-        b: ['#23416a', '#2e7056', '#7543a6', '#23416a', '#66ad72'][style.Rucksack],
+        b: ['#23416a', '#2e7056', '#7543a6', '', '#34704c'][style.Rucksack],
+        t: ['#37788a', '#55b77d', '#a079d6', '', '#75bd69'][style.Rucksack],
       }
-    : colors
-  const trouserShadow = style ? shade(palette.l) : null
-  for (let j = 0; j < rows.length; j++) {
-    const row = rows[j]
-    for (let i = 0; i < row.length; i++) {
-      const code = row[i]
-      if (code === '.') continue
-      let color = palette[code]
-      if (style && !ghost) {
-        if (j >= 18 && code === 'b') color = trouserShadow
-        if (style.Jacke === 11 && j === 13 && i > 6 && code !== 'x') color = '#fff7e2'
-        if (style.Rucksack === 3 && j >= 11 && j < 17 && i < 5) continue
-        if (style.Hut && j < 5) color = style.Hut === 1 ? palette.n : style.Hut === 2 ? '#ffcd42' : '#231f43'
-        if (style.Brille && j === 6 && i > 8)
-          color = style.Brille === 1 ? '#201a37' : style.Brille === 3 ? '#fb6033' : '#aaddff'
+    : { ...colors }
+  palette.s = shade(palette.p)
+  palette.h = shade(palette.n)
+  palette.o = shade(palette.y)
+  palette.v = shade(palette.l)
+  palette.q = shade(palette.w)
+  if (villager) {
+    palette.r = '#64c9b2'
+    palette.y = '#bc91fc'
+  }
+  if (ghost) {
+    const tone = style?.Geist ?? 0
+    for (const code of Object.keys(palette))
+      palette[code] =
+        code === 'x'
+          ? swatches.Geist[tone]
+          : 'pwyf'.includes(code)
+            ? '#f0ffff'
+            : ['#38a6bf', '#9264c4', '#d18c31'][tone]
+  }
+  ctx.save()
+  ctx.globalAlpha = ghost ? 0.77 : 1
+  oval(x, y, Math.round(8 * scale), 2, ghost ? '#75faff70' : '#29193787')
+  // Adjacent cells share their rounded edge, even at fractional scales.
+  function layer(rows, start) {
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j]
+      const top = base + Math.round((start + j) * scale)
+      const bottom = base + Math.round((start + j + 1) * scale)
+      for (let i = 0; i < row.length; ) {
+        const code = row[i]
+        let end = i + 1
+        while (row[end] === code) end++
+        if (code !== '.') {
+          const left = Math.round(x + (i - 8) * scale)
+          const right = Math.round(x + (end - 8) * scale)
+          box(left, top, right - left, bottom - top, palette[code])
+        }
+        i = end
       }
-      if (ghost)
-        color =
-          code === 'x'
-            ? ['#38dfeb', '#d29cff', '#ffbe55'][style.Geist]
-            : ['p', 'w', 'y'].includes(code)
-              ? '#f0ffff'
-              : ['#38a6bf', '#9264c4', '#d18c31'][style.Geist]
-      if (villager) color = code === 'r' ? '#64c9b2' : code === 'y' ? '#bc91fc' : color
-      box(
-        x + Math.floor((i - 8) * scale),
-        base + Math.floor(j * scale) + (j < 18 ? bob : 0),
-        scale,
-        scale,
-        color,
-      )
     }
   }
-  if (style && !ghost) {
-    ctx.save()
-    ctx.translate(x, base + bob)
-    ctx.scale(scale, scale)
-    const hair = palette.n
-    if (style.Frisur === 1) {
-      oval(-5, 8, 2, 4, hair)
-      box(-6, 8, 3, 1, palette.y)
-    }
-    if (style.Frisur === 2)
-      for (const [a, b] of [
-        [-5, 6],
-        [-4, 8],
-        [-2, 5],
-      ])
-        oval(a, b, 2, 2, hair)
-    if (style.Frisur === 3) for (let j = 0; j < 4; j++) box(-4 + j * 2, -2 + (j % 2), 2, 4, hair)
-    if (style.Frisur === 4) {
-      oval(-5, 3, 3, 3, hair)
-      box(-4, 4, 3, 1, palette.y)
-    }
-    if (style.Frisur === 5) {
-      box(-6, 4, 4, 8, hair)
-      box(-5, 9, 2, 5, hair)
-    }
-    if (style.Hut === 2) for (let i = 0; i < 3; i++) box(-4 + i * 3, -2, 2, 4, '#ffcb48')
-    if (style.Hut === 3) box(-4, -3, 9, 5, '#261e3a')
-    if (style.Hut === 4) {
-      oval(0, 2, 5, 3, '#ea4360')
-      box(-6, 3, 13, 2, '#ffe7bc')
-      oval(0, -2, 2, 2, '#fff2d6')
-    }
-    if (style.Hut === 5) {
-      box(-4, -1, 9, 5, '#ffcb56')
-      box(-4, 2, 9, 1, '#c75334')
-      box(-7, 3, 15, 2, '#ffdd88')
-    }
-    if (style.Rucksack === 4) {
-      box(-8, 10, 4, 5, '#72ba64')
-      box(-7, 11, 1, 1, '#23203b')
-      for (let i = 0; i < 3; i++) box(-9, 11 + i * 2, 2, 1, '#ffba33')
-    }
-    ctx.restore()
+  layer(legs[phase], 18)
+  if (style?.Rucksack !== 3) layer(style?.Rucksack === 4 ? dragon : bag, 10)
+  layer(jacket, 10)
+  if (style?.Jacke === 11) layer(['.......fffff'], 13)
+  layer(face, 5)
+  if (asleep) layer(['...........p', '..........xx'], 6)
+  layer(cap, 5 - cap.length)
+  if (mohawk) {
+    layer(
+      ['......xx.xx', '.....xnnxnnx', '....xnnnnnnnx', '....xnnnnnnnx', '....xnnnnnnnx', '....xhhhnnhhx'],
+      -2,
+    )
+  } else {
+    layer(hair[cut], hairStart[cut])
   }
+  layer(glasses[style?.Brille ?? 0], 6)
   ctx.restore()
-  return base + bob
+  return base + Math.round((mohawk ? -2 : 5 - cap.length) * scale)
 }
 function cat(x, y, t) {
   box(x - 6, y - 5, 10, 5, '#301e39')

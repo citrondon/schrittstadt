@@ -8,6 +8,9 @@ export function hamster(x, y, t, state) {
   const rank = state.city.previewTier ?? tier(state.city.meters)
   const { speed, celebrate, coffee, city } = state
   const look = city.style
+  // Only the automatic costume inherits clothes from the current level.
+  const costume = look.Kostüm || (rank === 7 ? 1 : rank === 9 ? 3 : 0)
+  const hat = look.Mütze === 1 || look.Mütze === 2
   const rim = look.Laufrad ? swatches.Laufrad[look.Laufrad] : rank > 0 ? '#84c2de' : '#df8c4c'
   const spin = state.stridePhase
   oval(x, y + 1, 19, 3, '#15183488')
@@ -68,22 +71,44 @@ export function hamster(x, y, t, state) {
   for (const dx of [-3, 5]) {
     if (look.Fell === 1) {
       oval(x + dx, sy - 3, 2, 2, '#44384c')
-      box(x + dx, sy - 4, 1, 1, cream)
     }
-    box(x + dx, sy - 4, 2, !speed && !coffee && !celebrate ? 1 : 3, ink)
-    if (rank === 7 || city.style.Kostüm === 1) box(x + dx - 1, sy - 5, 4, 4, ink)
+    const awake = speed || coffee || celebrate
+    box(x + dx, sy - 4, 2, awake ? 3 : 1, ink)
+    if (awake) box(x + dx, sy - 4, 1, 1, cream)
+    if (costume === 1 && dx === -3) {
+      line(x - 6, sy - 6, x - 1, sy - 3, ink)
+      box(x - 5, sy - 5, 5, 3, ink)
+      box(x - 4, sy - 2, 3, 1, ink)
+      box(x - 4, sy - 5, 2, 1, '#756881')
+    }
   }
   box(x + 1, sy - 1, 2, 1, '#b34752')
   if (rank >= 6) box(x, sy + 2, 2, 3, '#ff485a')
-  if (rank === 2) box(x - 5, sy - 7, 13, 2, '#ff4549')
-  if (rank === 4 || celebrate) {
+  if (costume === 2) {
+    // A selected hat takes the place of the pointed hat. Keep the magic cape visible.
+    box(x - 10, sy, 3, 5, '#8556cf')
+    box(x - 11, sy + 3, 3, 2, '#c091ff')
+    if (!hat) {
+      for (let i = 0; i < 7; i++) box(x - i, sy - 14 + i, i * 2 + 1, 1, '#ac78ed')
+      box(x - 7, sy - 8, 15, 2, '#7346ac')
+      box(x - 1, sy - 11, 2, 2, '#ffe260')
+    }
+    box(x - 11, sy - 4, 3, 1, '#ffe260')
+    box(x - 10, sy - 5, 1, 3, '#ffe260')
+  } else if (costume === 3) {
+    const top = sy - (look.Mütze === 2 ? 16 : 12)
+    box(x - 8, top, 17, 1, '#a2edfc')
+    for (const dx of [-9, 9]) {
+      box(x + dx, top + 1, 1, sy - top, '#b7edff')
+      box(x + dx - 1, sy - 4, 3, 4, '#69bddf')
+    }
+    box(x + 6, top + 2, 2, 1, cream)
+  } else if (!hat && (costume === 1 || rank === 2)) {
+    box(x - 5, sy - 7, 13, 2, '#ff4549')
+    if (costume === 1) box(x - 7, sy - 8, 3, 2, '#ff4549')
+  } else if (!hat && !costume && (rank === 4 || celebrate)) {
     box(x - 6, sy - 10, 13, 4, '#ffbb34')
     box(x - 8, sy - 7, 17, 2, '#ffe260')
-  }
-  if (city.style.Kostüm === 2) for (let i = 0; i < 7; i++) box(x - i, sy - 14 + i, i * 2 + 1, 1, '#ac78ed')
-  if (city.style.Kostüm === 3 || rank === 9) {
-    box(x - 8, sy - 10, 17, 2, '#a2edfc')
-    box(x + 9, sy - 9, 1, 10, '#b7edff')
   }
   if (look.Halstuch) {
     const color = swatches.Halstuch[look.Halstuch]
@@ -118,8 +143,13 @@ export function hamster(x, y, t, state) {
   if ((!speed && t % 11 < 3) || celebrate) {
     ctx.font = '9px Jersey'
     ctx.textAlign = 'center'
+    const caption = celebrate ? 'Juhu!' : coffee ? 'Kaffee!' : 'Zzz'
+    if (state.captionBackground) {
+      const half = Math.ceil(ctx.measureText(caption).width / 2) + 2
+      box(x - half, y - 46, half * 2, 9, state.captionBackground)
+    }
     ctx.fillStyle = cream
-    ctx.fillText(celebrate ? 'Juhu!' : coffee ? 'Kaffee!' : 'Zzz', x, y - 39)
+    ctx.fillText(caption, x, y - 39)
   }
 }
 

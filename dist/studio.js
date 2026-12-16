@@ -92,24 +92,20 @@ export function drawTeam(g, c, t, pose = 0, ghost = false) {
   try {
     room(t)
     const spin = pose === 1 ? 0 : t * 6
-    if (c.style.Begleiter) companion(38, 94, c.style.Begleiter, spin)
-    walker(
-      76,
-      93 - (pose === 2 ? Math.abs(Math.sin(t * 6)) * 6 : 0),
-      pose === 1 ? -1 : spin,
-      2.4,
-      ghost,
-      false,
-      c.style,
-    )
+    if (c.style.Begleiter) companion(31, 94, c.style.Begleiter, spin)
+    walker(70, 93, pose === 1 ? -1 : spin, 2.75, ghost, false, c.style, {
+      asleep: pose === 1,
+      jump: pose === 2 ? Math.abs(Math.sin(spin)) * 6 : 0,
+    })
     ctx.save()
-    ctx.translate(136, 92)
-    ctx.scale(1.45, 1.45)
+    ctx.translate(141, 94)
+    ctx.scale(2, 2)
     hamster(0, 0, pose === 1 ? 1 : t, {
       city: c,
       stridePhase: spin,
       speed: pose === 0 ? 3 : 0,
       celebrate: pose === 2,
+      captionBackground: ink,
     })
     ctx.restore()
   } finally {
@@ -140,11 +136,13 @@ export function studio(ui, back = ui.close, done = back) {
     'Ankleideraum',
     `<div class="atelier">
  <div class="mirror"><canvas id="lookView" width="208" height="112" aria-label="Vorschau der Figur und des Hamsters"></canvas>
- <div id="poses" class="choices86"></div>
- <div class="favorites"><strong>Lieblingsoutfits</strong><div id="slots"></div></div></div>
+ <div id="poses" class="choices86"></div></div>
+ <div class="wardrobe">
  <div class="picker"><div id="groups" class="choices86"></div><div id="parts" class="chips86"></div>
- <div id="items86" class="colors86"></div><div id="need86" role="status"></div>
+ <div id="items86" class="colors86"></div></div>
+ <div class="favorites" role="group" aria-label="Lieblingsoutfits"><strong>Lieblingsoutfits</strong><div id="slots"></div></div>
  </div></div>
+ <div id="need86" role="status"></div>
  <div class="bar86"><button id="dice86" class="action secondary">Zufall</button><button id="cancel86" class="action secondary">Abbrechen</button><button id="apply86" class="action primary">Übernehmen</button></div>`,
   )
   const el = (id) => document.getElementById(id)
@@ -159,8 +157,10 @@ export function studio(ui, back = ui.close, done = back) {
         b.textContent = label
         b.setAttribute('aria-pressed', String(i === current))
         b.onclick = () => {
+          const previous = key
           fn(i)
           render()
+          if (previous !== key) el('items86').scrollTop = 0
           el(id).children[i]?.focus({ preventScroll: true })
         }
         return b
@@ -177,19 +177,28 @@ export function studio(ui, back = ui.close, done = back) {
     })
     select('parts', groups[group], groups[group].indexOf(key), (i) => (key = groups[group][i]))
     select('poses', ['Laufen', 'Schlafen', 'Jubeln'], pose, (i) => (pose = i))
-    select('items86', options[key], style[key], (i) => (style[key] = i))
+    select('items86', options[key], style[key], (i) => {
+      style[key] = i
+      if (key === 'Laufstil') pose = 0
+    })
     Array.from(el('items86').children).forEach((b, i) => {
       const color = swatches[key]?.[i]
       if (color) b.style.setProperty('--swatch', color)
       if (reason(key, i)) {
         b.classList.add('locked86')
         b.title = reason(key, i)
+        b.setAttribute('aria-label', options[key][i] + ' · Gesperrt · ' + b.title)
       }
     })
     const block = invalid(),
       target = reason(key, style[key]) ? key : block
     el('need86').textContent = target
-      ? 'Gesperrt · ' + options[target][style[target]] + ' · ' + reason(target, style[target])
+      ? 'Gesperrt · ' +
+        target +
+        ' · ' +
+        options[target][style[target]] +
+        ' · ' +
+        reason(target, style[target])
       : note || key + ' · ' + options[key][style[key]]
     el('apply86').disabled = !!block
     el('slots').replaceChildren(
@@ -203,6 +212,7 @@ export function studio(ui, back = ui.close, done = back) {
         load.onclick = () => {
           style = { ...slot }
           render('Look ' + (i + 1) + ' anprobiert')
+          el('slots').children[i].firstElementChild.focus({ preventScroll: true })
         }
         save.textContent = slot ? 'Ersetzen' : 'Merken'
         save.disabled = !!block
@@ -210,6 +220,7 @@ export function studio(ui, back = ui.close, done = back) {
         save.onclick = () => {
           slots[i] = { ...style }
           render('Look ' + (i + 1) + ' vorgemerkt · mit Übernehmen sichern')
+          el('slots').children[i].lastElementChild.focus({ preventScroll: true })
         }
         row.append(load, save)
         return row

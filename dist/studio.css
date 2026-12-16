@@ -350,3 +350,246 @@ dialog.quest {
     padding-inline: 3px;
   }
 }
+/* Keep the changing area steady while switching between long and short lists. */
+#dialog.studio[open]:has(#lookView) {
+  display: flex;
+  flex-direction: column;
+  height: min(94dvh, 650px);
+  overflow: hidden;
+}
+.studio:has(#lookView) #dialogHead {
+  flex: none;
+  position: static;
+}
+.studio #content:has(#lookView) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.atelier:has(#lookView) {
+  flex: 1;
+  min-height: 0;
+  grid-template-areas: 'preview picker' 'slots picker';
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+.wardrobe {
+  display: contents;
+}
+.atelier:has(#lookView) .mirror {
+  grid-area: preview;
+}
+.wardrobe .favorites {
+  grid-area: slots;
+}
+.wardrobe .picker {
+  grid-area: picker;
+  align-self: stretch;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#items86 {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+#items86 button:focus-visible {
+  outline-offset: -4px;
+}
+#content:has(#lookView) #need86 {
+  text-align: center;
+  flex: none;
+}
+#content:has(#lookView) .bar86 {
+  position: static;
+  padding: 0;
+  flex: none;
+}
+@media (max-height: 680px), (max-width: 680px) {
+  #dialog.studio[open]:has(#lookView) {
+    --inset: 12px;
+    width: min(96vw, 866px);
+    max-width: 96vw;
+    height: min(96dvh, 820px);
+    max-height: 96dvh;
+  }
+  .studio:has(#lookView) #dialogHead {
+    padding: 6px 0;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .studio:has(#lookView) #heading {
+    font-size: clamp(1.45rem, 7.5vw, 1.85rem);
+  }
+  .atelier:has(#lookView) {
+    column-gap: 12px;
+  }
+  #items86,
+  #parts,
+  #slots {
+    gap: 5px;
+  }
+  .atelier:has(#lookView) button {
+    min-height: 32px;
+    padding: 5px 3px;
+    font-size: 0.8rem;
+  }
+  .atelier:has(#lookView) .choices86 button {
+    font-size: 1.22rem;
+  }
+  #parts {
+    margin: 6px 0;
+    padding-bottom: 6px;
+  }
+  #poses {
+    margin: 6px 0 8px;
+  }
+  #content:has(#lookView) .bar86 {
+    margin-top: 6px;
+  }
+  #content:has(#lookView) .action {
+    padding: 6px 2px;
+    font-size: clamp(1.05rem, 4.7vw, 1.4rem);
+  }
+  #content:has(#lookView) #need86 {
+    font-size: 0.8rem;
+    padding-top: 6px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait), (max-width: 539px) {
+  .atelier:has(#lookView) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #lookView {
+    max-height: 24dvh;
+    width: min(100%, 40dvh);
+    margin-inline: auto;
+  }
+  .wardrobe {
+    display: block;
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .wardrobe #items86 button[style]::before {
+    height: 14px;
+  }
+  .wardrobe .favorites {
+    margin-top: 6px;
+  }
+  .wardrobe #items86 {
+    overflow: visible;
+  }
+  .wardrobe .picker {
+    display: block;
+  }
+}
+@media (min-width: 681px) and (max-height: 680px),
+  (min-width: 540px) and (orientation: landscape) and (max-width: 680px) {
+  .atelier:has(#lookView) {
+    grid-template-columns: 0.95fr 1.05fr;
+  }
+  #lookView {
+    width: min(100%, 63dvh);
+    max-height: min(37dvh, 220px);
+    margin-inline: auto;
+  }
+  .wardrobe .favorites {
+    align-self: stretch;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .wardrobe .favorites strong {
+    font-size: 1.2rem;
+    margin-bottom: 3px;
+  }
+  #items86 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) and (max-height: 780px) and (orientation: portrait) {
+  #lookView {
+    width: min(100%, 33dvh);
+  }
+  .wardrobe .favorites strong {
+    margin-bottom: 2px;
+  }
+}
+@media (max-height: 530px) {
+  .studio:has(#lookView) #path10 {
+    display: none;
+  }
+  #dialog.studio[open]:has(#lookView) {
+    --inset: 8px;
+  }
+  .studio:has(#lookView) #dialogHead {
+    padding-block: 3px;
+    margin-bottom: 5px;
+  }
+  #lookView {
+    width: min(100%, 48dvh);
+    max-height: 32dvh;
+  }
+  #items86 {
+    gap: 4px;
+  }
+  .wardrobe .favorites strong {
+    margin-bottom: 2px;
+  }
+  .wardrobe #slots button {
+    min-height: 25px;
+    padding: 3px 2px;
+  }
+  #poses {
+    margin: 4px 0;
+  }
+  #parts {
+    margin: 4px 0;
+    padding-bottom: 4px;
+    gap: 4px;
+  }
+}
+@media (max-height: 530px), (max-width: 680px) and (max-height: 819px) {
+  .wardrobe #items86 .locked86::after {
+    top: 4px;
+    right: 2px;
+    transform: scale(0.8);
+  }
+  .wardrobe #items86 button[style] {
+    flex-direction: row;
+    gap: 4px;
+    font-size: 0.75rem;
+  }
+  .wardrobe #items86 button[style]::before {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+}
+
+@media (min-width: 760px) and (max-height: 530px) {
+  #items86 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-height: 369px) and (min-width: 540px) {
+  .wardrobe .picker {
+    display: block;
+    overflow-y: auto;
+  }
+  .wardrobe #items86 {
+    overflow: visible;
+  }
+  #lookView {
+    width: min(100%, 40dvh);
+  }
+  .wardrobe .favorites strong {
+    display: none;
+  }
+}
