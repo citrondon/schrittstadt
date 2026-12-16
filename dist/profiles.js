@@ -55,7 +55,7 @@ export function profilePanel(api, registry) {
   const c = api.city(),
     me = registry.current
   const get = (id) => document.getElementById(id)
-  function edit(newProfile = false, then = home) {
+  function edit(newProfile = false, then = home, back = home) {
     if (api.busy() && newProfile) return
     const nameField = (id, title, value) =>
       '<label>' +
@@ -74,7 +74,7 @@ export function profilePanel(api, registry) {
         '<p role="status"></p><button class="action primary">' +
         (newProfile ? 'Anlegen und wechseln' : 'Speichern') +
         '</button></form>',
-      [['Zurück', home]],
+      [['Zurück', back]],
     )
     portrait(get('portrait'), c)
     get('identity').onsubmit = async (e) => {

@@ -17,6 +17,7 @@ function describe(card) {
     ' Bauwerke · ' +
     card.pets.length +
     ' Tiere' +
+    (card.style ? '<br>Mit Figur, Hamster und Stadtgestaltung' : '<br>Klassische Stadtkarte') +
     (end ? '<br>Laufgeist · ' + num(end[1]) + ' in ' + time(end[0]) + ' min' : '<br>Ohne Laufgeist') +
     '</p>'
   )
@@ -54,7 +55,7 @@ export function station(ui, profile) {
               ' min</option>',
           )
           .join('') +
-        '</select></label><div id="preview8" class="ticket8"></div><p>Enthalten sind deine öffentliche Stadtkennung, Spieler- und Stadtname, Stadtplan, Region, Bewohnerzahl, Tiere und Drachenform. Ein Laufgeist enthält nur den relativen Zeit-, Strecken- und Tempoverlauf mit Pausen.</p><p>Puls, Gewicht, Datum, Chronik und Zugangsdaten bleiben bei dir.</p></div>',
+        '</select></label><label>Version der Stadtkarte<select id="format86"><option value="2">8.6 · Mit Team, Wappen und Haus</option><option value="1">8.5 · Klassisch ohne Gestaltung</option></select></label><div id="preview8" class="ticket8"></div><p>Enthalten sind deine öffentliche Stadtkennung, Spieler- und Stadtname, Stadtplan, Region, Bewohnerzahl, Tiere und Drachenform. Ein Laufgeist enthält nur den relativen Zeit-, Strecken- und Tempoverlauf mit Pausen.</p><p>Puls, Gewicht, Datum, Chronik und Zugangsdaten bleiben bei dir.</p></div>',
       [
         [
           'Stadtkarte herunterladen',
@@ -76,7 +77,7 @@ export function station(ui, profile) {
       ],
     )
     function selected() {
-      return cardFor(c, profile, list[Number(el('choose8').value)])
+      return cardFor(c, profile, list[Number(el('choose8').value)], el('format86').value === '1')
     }
     const preview = () => {
       try {
@@ -85,6 +86,7 @@ export function station(ui, profile) {
         el('preview8').textContent = e.message
       }
     }
+    el('format86').onchange = preview
     el('choose8').onchange = preview
     preview()
   }

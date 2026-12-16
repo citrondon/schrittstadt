@@ -1,3 +1,4 @@
+import { swatches } from './looks.js'
 import { paints, signboard, flag } from './heraldry.js'
 import { buildDistrict, ferris } from './district.js'
 import { destinations } from './frontier.js'
@@ -140,7 +141,7 @@ export function createWorld(canvas, tip, activity) {
           0.088,
           0.09,
           0.13,
-          n % 2 ? '#773942' : '#f99134',
+          n % 2 ? '#773942' : p.name === 'Hamsterrad' ? swatches.Laufrad[c.style.Laufrad] : '#f99134',
         )
       }
       return
@@ -172,6 +173,8 @@ export function createWorld(canvas, tip, activity) {
       texture.needsUpdate = true
       placard.visible = true
       placard.position.set(u, 1.56 + (p.level - 1) * 0.25, v + 0.15)
+      for (const post of c.founding?.active ? [0.46] : [-0.52, 0.08, 0.46])
+        box(u + post, 0.9 + (p.level - 1) * 0.25, v + 0.14, 0.034, 0.49, 0.038, wood)
       for (let j = 0; j < 4; j++) {
         const a = u + (j < 2 ? -0.34 : 0.25) + (j % 2) * 0.08,
           h = [0.09, 0.16, 0.22, 0.07][home.Garten]
@@ -757,24 +760,65 @@ export function createWorld(canvas, tip, activity) {
         move(u + 0.112, 0.3, v + 0.2, 0.023, 0.032, 0.02, '#291934')
         move(u + 0.05, 0.35, v + 0.13, 0.04, 0.05, 0.06, '#bf6231')
       }
+      // The first resident of a visiting party is the host, waving by the house.
       for (let j = 0; j < Math.min(28, c.people); j++) {
-        const u = 27.2 + ((j * 2.31 + t * 0.42) % 8.6),
-          v = j % 2 ? 29 : 33
+        const host = !activity && j === 0
+        const outfit = c.style
+        const skin = host ? swatches.Haut[outfit.Haut] : '#ffca85'
+        const u = host ? 31.66 : 27.2 + ((j * 2.31 + t * 0.42) % 8.6),
+          v = host ? 32.8 : j % 2 ? 29 : 33
         if (blocked.has(key(u, v)) || c.life.trip?.team.includes(j) || c.frontier.sea.trip?.crew.includes(j))
           continue
         if (Math.hypot(u - x, v - z) < 2.2) closeFriend = j
         if (Math.hypot(u - x, v - z) < 0.88) continue
         for (const a of [-1, 1]) {
           move(u + a * 0.044, 0.48, v + 0.098, 0.022, 0.03, 0.015, '#301e31')
-          move(u + a * 0.137, 0.22 + Math.sin(t * 7) * a * 0.042, v, 0.058, 0.155, 0.095, '#ffb882')
-          move(u + a * 0.067, 0.024, v + Math.sin(t * 7) * a * 0.05, 0.086, 0.055, 0.12, '#462f4a')
+          move(
+            u + a * 0.137,
+            (host && a === 1 ? 0.37 : 0.22) + Math.sin(t * 7) * a * 0.042,
+            v,
+            0.058,
+            0.155,
+            0.095,
+            skin,
+          )
+          move(
+            u + a * 0.067,
+            0.024,
+            v + Math.sin(t * 7) * a * 0.05,
+            0.086,
+            0.055,
+            0.12,
+            host ? swatches.Schuhe[outfit.Schuhe] : '#462f4a',
+          )
         }
-        move(u, 0.58, v + 0.087, 0.21, 0.03, 0.13, shades[(j + 1) % 6])
-        move(u, 0.18, v, 0.21, 0.23, 0.16, shades[j % 6])
-        move(u, 0.41, v, 0.19, 0.18, 0.19, '#ffca85')
-        move(u, 0.56, v, 0.22, 0.09, 0.21, '#5e393f')
+        if (!host || outfit.Hut !== 1)
+          move(
+            u,
+            0.58,
+            v + 0.087,
+            0.21,
+            0.03,
+            0.13,
+            host
+              ? ['#ec4155', '', '#ffcc47', '#261e3a', '#ea4360', '#ffcb56'][outfit.Hut]
+              : shades[(j + 1) % 6],
+          )
+        if (host && outfit.Brille)
+          move(u, 0.478, v + 0.11, 0.184, 0.043, 0.018, outfit.Brille === 1 ? '#201a37' : '#aaddff')
+        move(u, 0.18, v, 0.21, 0.23, 0.16, host ? swatches.Jacke[outfit.Jacke] : shades[j % 6])
+        move(u, 0.41, v, 0.19, 0.18, 0.19, skin)
+        move(u, 0.56, v, 0.22, 0.09, 0.21, host ? swatches.Haar[outfit.Haar] : '#5e393f')
         for (let k of [-1, 1])
-          move(u + k * 0.066, 0.04, v + Math.sin(t * 7) * k * 0.05, 0.075, 0.16, 0.09, '#443065')
+          move(
+            u + k * 0.066,
+            0.04,
+            v + Math.sin(t * 7) * k * 0.05,
+            0.075,
+            0.16,
+            0.09,
+            host ? swatches.Hose[outfit.Hose] : '#443065',
+          )
       }
       c.transport.lines.forEach((l, i) => {
         if (l.type >= 4) {
@@ -848,15 +892,20 @@ export function createWorld(canvas, tip, activity) {
     if (rideStart < 0) {
       const u = x - 0.48 * Math.cos(angle) - 1.21 * Math.sin(angle),
         v = z + 0.48 * Math.sin(angle) - 1.21 * Math.cos(angle)
-      const fur = c.pets.buddy < 0 ? '#ea8d3c' : shades[c.pets.buddy % 6]
+      const pet = c.pets.buddy < 0 || !activity
+      const fur = pet ? swatches.Fell[c.style.Fell] : shades[c.pets.buddy % 6]
       const b = 0.06 + (s.speed ? 0.022 * Math.sin(t * 8) : 0)
       if (free(key(u, v))) {
-        move(u, b, v, 0.194, 0.15, 0.235, fur)
+        if (pet && c.style.Halstuch)
+          move(u, b + 0.104, v, 0.219, 0.034, 0.25, swatches.Halstuch[c.style.Halstuch])
+        move(u, b, v, 0.194, 0.15, 0.235, pet && c.style.Fell === 1 ? '#3a3541' : fur)
         move(u, b + 0.12, v, 0.226, 0.137, 0.2, fur)
         move(u, b + 0.14, v + 0.098, 0.176, 0.065, 0.037, '#fff0c1')
         move(u, b + 0.19, v + 0.119, 0.027, 0.02, 0.02, '#70364b')
         for (const a of [-1, 1]) {
-          move(u + a * 0.074, b + 0.24, v, 0.05, 0.06, 0.06, fur)
+          const panda = pet && c.style.Fell === 1
+          if (panda) move(u + a * 0.062, b + 0.2, v + 0.102, 0.05, 0.052, 0.009, '#554956')
+          move(u + a * 0.074, b + 0.24, v, 0.05, 0.06, 0.06, panda ? '#34253c' : fur)
           move(u + a * 0.062, b + 0.21, v + 0.104, 0.023, 0.036, 0.012, '#221b2e')
           move(u + a * 0.05, b - 0.028, v, 0.055, 0.05, 0.07, '#b15632')
         }

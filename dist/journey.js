@@ -509,6 +509,14 @@ export function bonus(c, output) {
 }
 export function checkWorld(c) {
   checkLooks(c)
+  if (
+    c.founding !== undefined &&
+    (!Number.isInteger(c.founding?.step) ||
+      c.founding.step < 0 ||
+      c.founding.step > 5 ||
+      typeof c.founding.active !== 'boolean')
+  )
+    throw Error('Ungültiger Questfortschritt.')
   if (c.design !== undefined) checkDesign(c.design)
   if (c.partner !== undefined) validateCard(c.partner)
   if (c.tradeRoute !== undefined) {

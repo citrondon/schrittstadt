@@ -359,6 +359,9 @@ function updateHud() {
       city.preferences.camera = 10
       notify('Reitdrache freigeschaltet! Ab jetzt zählen deine Flugmeter.')
     }
+    if (!demo && city.founding?.active && city.founding.step === 3 && oldMeters < 50 && city.meters >= 50) {
+      notify('50 m geschafft! Öffne die Quest, wenn du bereit bist.', 6000)
+    }
     clockAt = elapsed
     if (city.adventures.events !== seq) {
       const label = city.adventures.log[0][2]
@@ -461,6 +464,7 @@ function updateHud() {
     meters: run ? sample(run).meters : 0,
     celebrate: performance.now() < celebration,
   }
+  if (ready) tour.sync()
   return scene
 }
 let idleField, idleRounds, idleTarget, idleDay, idleHistory
@@ -657,6 +661,8 @@ function showGoals() {
 }
 const busy = () => !ready || !!run || listening || connecting || finishing
 const ui = {
+  celebrate,
+  training: () => (watchMode() ? 'watch' : run ? 'manual' : 'idle'),
   demo: () => demo,
   close,
   townStudio: (back) => townStudio(ui, back),
@@ -741,7 +747,7 @@ function showMenu() {
       ...(!demo
         ? [
             ['Spielerprofile · ' + profile.player, openProfiles],
-            ['Rundgang', () => tour.open()],
+            ['Ortsschild-Quest', () => tour.open()],
             ['Offline-Updates', () => updatePanel(ui, registry, db, download, exclusive)],
           ]
         : []),
@@ -882,6 +888,9 @@ async function finish() {
       row('Gesamtstrecke', meters(stats.meters)) +
       summary(rounds.at(-1), row),
     [
+      ...(city.founding?.active && city.founding.step === 3 && city.meters >= 50
+        ? [['Quest · Weiter zum Park', () => tour.open(4), 'primary']]
+        : []),
       ['Zum Dorf', close, 'primary'],
       ['Stadtzeitung', () => openBook('Stadtzeitung')],
       ...(deliveries > 0 ? [['Zum Briefkasten', () => openBook('Briefkasten')]] : []),
@@ -1055,6 +1064,7 @@ async function init() {
     city = upgradeWorld(structuredClone(previous), rounds)
     checkWorld(city)
     city.townLabel = profile.town
+    if (!previous.design) award(city, rounds)
     climateAt = 0
     if (
       previous.version !== 4 ||

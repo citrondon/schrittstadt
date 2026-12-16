@@ -202,3 +202,151 @@ dialog.studio {
   width: 26px;
   image-rendering: pixelated;
 }
+dialog.quest {
+  width: min(94vw, 495px);
+  padding: clamp(15px, 3vw, 24px);
+  max-height: 94dvh;
+}
+.quest .dialogHead {
+  margin-bottom: 10px;
+}
+.quest h2 {
+  font-size: clamp(1.75rem, 5vw, 2.4rem);
+  overflow-wrap: anywhere;
+}
+.journey86 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: #c5cdf6;
+}
+.journey86 strong,
+#meters86 {
+  color: var(--yellow);
+}
+.steps86 {
+  display: flex;
+  gap: 6px;
+  margin: 9px 0 15px;
+}
+.steps86 i {
+  flex: 1;
+  background: #363d61;
+  border-radius: 4px;
+  height: 7px;
+}
+.steps86 i.done {
+  background: var(--aqua);
+  box-shadow: 0 0 9px #67ffe73b;
+}
+.questArt {
+  max-height: 28dvh;
+  object-fit: contain;
+}
+.speech86 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.speech86 canvas {
+  width: 21%;
+  image-rendering: pixelated;
+}
+.bubble86,
+.quest p.bubble86 {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  position: relative;
+  background: #fff2ce;
+  color: #34213b;
+  border-radius: 9px;
+  padding: 12px 14px;
+  box-shadow: 0 4px #dca765;
+  overflow-wrap: anywhere;
+  animation: arrive86 0.24s ease-out;
+}
+.quest p.bubble86 {
+  margin: 12px 0;
+}
+.bubble86 b {
+  display: block;
+  color: #a3413b;
+  font: 400 1.5rem Jersey;
+}
+.speech86 .bubble86:before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 44%;
+  border: 5px solid transparent;
+  border-right-color: #fff2ce;
+}
+.quest .action:not(.primary) {
+  font-size: 1.4rem;
+}
+.quest .action.primary {
+  box-shadow:
+    inset 0 -4px #d28a3a,
+    0 0 17px #ffda6230;
+}
+.glint86 {
+  outline: 3px solid #fff3ac;
+  outline-offset: 3px;
+  animation: glint86 1.5s ease-in-out infinite alternate;
+}
+@keyframes arrive86 {
+  from {
+    transform: translateY(5px);
+    opacity: 0.2;
+  }
+}
+@keyframes glint86 {
+  to {
+    outline-color: #61fadb;
+    filter: drop-shadow(0 0 6px #7fffd5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble86,
+  .glint86 {
+    animation: none;
+  }
+}
+.welcome86 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+.welcome86 p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.welcome86 canvas {
+  flex-shrink: 0;
+  width: min(34%, 154px);
+  image-rendering: pixelated;
+  border: 2px solid #756487;
+  border-radius: 6px;
+}
+@media (max-width: 470px) {
+  .colors86 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bar86 {
+    grid-template-columns: 0.85fr 1.18fr 1.38fr;
+    gap: 5px;
+  }
+  .bar86 .action {
+    padding-inline: 3px;
+    font-size: clamp(1rem, 4.7vw, 1.3rem);
+  }
+  .colors86 button {
+    font-size: 0.77rem;
+    padding-inline: 3px;
+  }
+  .atelier .choices86 button {
+    padding-inline: 3px;
+  }
+}

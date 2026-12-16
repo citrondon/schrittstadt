@@ -39,8 +39,8 @@ if __name__ == "__main__":
     )
     args.add_argument("--out", type=Path, default=ROOT / "release")
     a = args.parse_args()
-    if updates.version(a.version) <= updates.version(updates.BASE):
-        args.error("Die Version muss neuer als der Starter sein.")
+    if updates.version(a.version) < updates.version(updates.BASE):
+        args.error("Die Version darf nicht älter als der Starter sein.")
     key = Ed25519PrivateKey.from_private_bytes(a.key.read_bytes())
     if key.public_key().public_bytes_raw() != updates.PUBLIC:
         args.error("Falscher Signaturschlüssel.")

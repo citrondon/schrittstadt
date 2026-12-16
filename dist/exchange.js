@@ -1,3 +1,5 @@
+import { checkLook } from './looks.js'
+import { checkDesign } from './heraldry.js'
 import { available, items, worlds } from './city.js'
 import { goals, sample } from './game.js'
 import { dragonRank, element } from './frontier.js'
@@ -21,15 +23,15 @@ function fields(obj, list) {
   )
 }
 const uuid = (id) => typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)
-export function cardFor(c, profile, run) {
+export function cardFor(c, profile, run, legacy = false) {
   const card = {
-    format: 'Schrittstadt-Freund-1',
+    format: legacy ? 'Schrittstadt-Freund-1' : 'Schrittstadt-Freund-2',
     id: profile.publicId,
     player: profile.player,
     town: profile.town,
     region: c.region,
     land: c.land,
-    people: Math.min(c.people, 28),
+    people: legacy ? Math.min(c.people, 28) : c.people,
     level: c.lastGoal,
     plots: Object.entries(c.plots).map(([k, p]) => [+k, p.name, p.level]),
     tracks: Object.entries(c.transport.tracks).map(([k, v]) => [+k, v]),
@@ -37,6 +39,10 @@ export function cardFor(c, profile, run) {
     buddy: c.pets.buddy,
     dragon: [dragonRank(c), element(c)],
     ghost: null,
+  }
+  if (!legacy) {
+    card.style = { ...c.style }
+    card.design = { ...c.design }
   }
   if (run) {
     const points = run.changes.map((p) => [p.at, p.meters, p.speed])
@@ -50,9 +56,18 @@ export function cardFor(c, profile, run) {
   return card
 }
 export function validateCard(card) {
-  fields(card, 'format id player town region land people level plots tracks pets buddy dragon ghost')
+  const modern = card?.format === 'Schrittstadt-Freund-2'
+  fields(
+    card,
+    'format id player town region land people level plots tracks pets buddy dragon ghost' +
+      (modern ? ' style design' : ''),
+  )
+  if (modern) {
+    checkLook(card.style)
+    checkDesign(card.design)
+  }
   assert(
-    card.format === 'Schrittstadt-Freund-1' &&
+    (modern || card.format === 'Schrittstadt-Freund-1') &&
       uuid(card.id) &&
       validName(card.player) &&
       validName(card.town),
@@ -60,7 +75,7 @@ export function validateCard(card) {
   assert(
     integer(card.region, worlds.length - 1) &&
       integer(card.land, 5) &&
-      integer(card.people, 28) &&
+      integer(card.people, modern ? 1000000 : 28) &&
       integer(card.level, goals.length - 1),
   )
   assert(

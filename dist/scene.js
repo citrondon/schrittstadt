@@ -115,6 +115,7 @@ export function walker(x, y, step, scale, ghost = false, villager = false, style
         b: ['#23416a', '#2e7056', '#7543a6', '#23416a', '#66ad72'][style.Rucksack],
       }
     : colors
+  const trouserShadow = style ? shade(palette.l) : null
   for (let j = 0; j < rows.length; j++) {
     const row = rows[j]
     for (let i = 0; i < row.length; i++) {
@@ -122,7 +123,7 @@ export function walker(x, y, step, scale, ghost = false, villager = false, style
       if (code === '.') continue
       let color = palette[code]
       if (style && !ghost) {
-        if (j >= 18 && code === 'b') color = shade(palette.l)
+        if (j >= 18 && code === 'b') color = trouserShadow
         if (style.Jacke === 11 && j === 13 && i > 6 && code !== 'x') color = '#fff7e2'
         if (style.Rucksack === 3 && j >= 11 && j < 17 && i < 5) continue
         if (style.Hut && j < 5) color = style.Hut === 1 ? palette.n : style.Hut === 2 ? '#ffcd42' : '#231f43'

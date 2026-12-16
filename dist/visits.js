@@ -1,3 +1,4 @@
+import { animatePreview, drawTeam } from './studio.js'
 import { fresh, atmosphere, worlds } from './city.js'
 import { upgradeWorld, size } from './journey.js'
 import { mapDraw, sprite } from './atlas.js'
@@ -13,6 +14,10 @@ export function visitorWorld(card) {
   const c = upgradeWorld(fresh())
   // No references to the home save or a friend's active game.
   c.townLabel = card.town
+  if (card.style) {
+    c.style = { ...card.style }
+    c.design = { ...card.design }
+  }
   c.land = card.land
   c.region = card.region
   c.people = card.people
@@ -53,7 +58,7 @@ export function visit(ui, card) {
   const el = (id) => document.getElementById(id)
   ui.show(
     card.town,
-    '<p>Zu Gast bei ' +
+    '<div class="welcome86"><canvas id="hosts86" aria-label="Gastgeber und Hamster" width="208" height="112"></canvas><p>Zu Gast bei ' +
       esc(card.player) +
       ' · ' +
       worlds[card.region][1] +
@@ -61,7 +66,7 @@ export function visit(ui, card) {
       card.people +
       ' Bewohner · ' +
       dragonLevels[card.dragon[0]][1] +
-      '</p>' +
+      '</p></div>' +
       '<div class="visitBar"><button id="map8">Stadtplan</button><button id="walk8">3D erkunden</button><button id="minus8" aria-label="Verkleinern">−</button><button id="plus8" aria-label="Vergrößern">+</button></div>' +
       '<canvas class="view8" width="640" height="336" id="plan8" aria-label="Partnerstadt von oben"></canvas><canvas class="view8" hidden id="world8" aria-label="Partnerstadt in 3D"></canvas><div id="status8" role="status"></div>' +
       routeDetails(source),
@@ -75,6 +80,7 @@ export function visit(ui, card) {
     web = el('world8'),
     status = el('status8')
   dialog.classList.add('friends', 'visiting')
+  animatePreview(el('hosts86'), (g, t) => drawTeam(g, c, t, 2))
   const g = map.getContext('2d')
   const mid = [31.5, 31.5]
   let scale = 24,
