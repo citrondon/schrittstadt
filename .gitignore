@@ -20,3 +20,11 @@ Schrittstadt-*.json
 *.log
 *.apk.idsig
 .DS_Store
+
+# Local release tooling and distributable artifacts
+/build/
+/release/
+*.spec
+*.schrittstadt
+*.ssupdate
+.ruff_cache/

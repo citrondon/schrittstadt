@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#11142f" />
     <title>Schrittstadt</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icon.png" />
     <link rel="preload" href="fonts/jersey.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="book.css" />
     <link rel="stylesheet" href="journey.css" />
     <link rel="stylesheet" href="universe.css" />
     <link rel="stylesheet" href="frontier.css" />
+    <link rel="stylesheet" href="friends.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -47,7 +48,7 @@
         <canvas id="arcade" hidden width="208" height="60"></canvas>
         <div id="quip" hidden></div>
         <header>
-          <h1><i data-icon="house"></i>Schrittstadt</h1>
+          <h1><i data-icon="house"></i><button id="profile" title="Spielerprofile">Schrittstadt</button></h1>
           <div class="shortcuts">
             <button data-page="Stadt">Stadt</button>
             <button data-page="Weltkarte">Weltkarte</button>

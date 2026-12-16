@@ -89,7 +89,7 @@ const colors = {
   l: '#425c8e',
   w: '#fff4d5',
 }
-function walker(x, y, step, scale, ghost = false, villager = false, style) {
+export function walker(x, y, step, scale, ghost = false, villager = false, style) {
   const phase = step < 0 ? 3 : Math.floor(step) % 4
   const rows = hat.concat(legs[phase])
   const base = y - Math.round(rows.length * scale)

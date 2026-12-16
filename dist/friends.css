@@ -1,0 +1,61 @@
+#profile {
+  font: inherit;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+}
+#profile:hover {
+  color: var(--yellow);
+}
+.friendsCard,
+.friendsForm {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.friendsCard {
+  grid-template-columns: minmax(85px, 36%) 1fr;
+  align-items: center;
+  padding: 12px;
+  background: #101431;
+  border: 2px solid #494f7a;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.friendsCard b {
+  font: 400 1.8rem/1 Jersey;
+  color: var(--yellow);
+}
+#portrait {
+  width: 100%;
+  image-rendering: pixelated;
+  max-width: 180px;
+  justify-self: center;
+}
+.friendsForm label {
+  display: grid;
+  gap: 6px;
+  color: var(--aqua);
+  font-size: 0.9rem;
+}
+.friendsForm :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  background: #101431;
+  border: 2px solid #66699a;
+  color: #fff4d6;
+  font: inherit;
+  padding: 10px;
+  border-radius: 6px;
+}
+.friendsForm p {
+  margin: 0;
+}
+.friendsForm p:empty {
+  display: none;
+}
+dialog .action {
+  height: auto;
+  min-height: 2em;
+  padding-block: 0.3em;
+  overflow-wrap: anywhere;
+}

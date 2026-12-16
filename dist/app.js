@@ -1,3 +1,4 @@
+import { profiles, profilePanel } from './profiles.js'
 import { dragonRank, localAction } from './frontier.js'
 import { catchUp, lineup, lanes, phase, phases } from './universe.js'
 import { growDay } from './life.js'
@@ -75,7 +76,9 @@ let listening = false,
   stale = false,
   watchTimer,
   connecting = false
-let stride = Number(localStorage.getItem('stride')) || 70
+const registry = profiles(localStorage)
+const profile = registry.current
+let stride = Number(localStorage.getItem(registry.strideKey)) || 70
 let weight = null
 let city = fresh(),
   realCity,
@@ -229,7 +232,7 @@ const openBook = createBook({
       checkWorld(data.city)
       await db.restore(data.rounds, data.active, data.city)
       if (Number.isFinite(data.stride) && data.stride >= 20 && data.stride <= 160)
-        localStorage.setItem('stride', String(data.stride))
+        localStorage.setItem(registry.strideKey, String(data.stride))
       location.reload()
     } catch (error) {
       ready = true
@@ -558,7 +561,8 @@ function adjust(step) {
 }
 
 function show(title, body, buttons = []) {
-  dialog.classList.remove('book')
+  dialog.classList.remove('book', 'friends')
+  dialog.scrollTop = 0
   text('heading', title)
   const content = get('content')
   content.innerHTML = body
@@ -636,6 +640,33 @@ function showGoals() {
     buttons,
   )
 }
+const busy = () => !ready || !!run || listening || connecting || finishing
+const ui = {
+  city: () => city,
+  show,
+  save,
+  busy,
+  notice: notify,
+  async switchTo(id) {
+    if (busy()) return
+    ready = false
+    setButtons()
+    try {
+      await db.save(null, city)
+      registry.select(id)
+      location.reload()
+    } catch {
+      ready = true
+      setButtons()
+      notify('Profil konnte nicht gewechselt werden.')
+    }
+  },
+}
+function openProfiles() {
+  if (!ready || finishing || demo) return
+  profilePanel(ui, registry).home()
+}
+get('profile').onclick = openProfiles
 function showMenu() {
   show(
     'Spielmenü',
@@ -650,6 +681,7 @@ function showMenu() {
       row('Stadtzeitung · Atlas · Zeitenstraße', 'Z · K · 8') +
       '<p>Wähle unter Training deinen Gegner. Nach gleicher Zeit zählt die längere Strecke.</p>',
     [
+      ...(!demo ? [['Spielerprofile · ' + profile.player, openProfiles]] : []),
       ['Stadt & Spielwelt', () => openBook('Stadt'), 'primary'],
       ['Stadtviertel, Tiefsee & Königreiche', () => openBook('Stadtviertel')],
       ['Universum & Stadt-TV', () => openBook('Planet')],
@@ -949,7 +981,7 @@ setInterval(() => {
 }, 3000)
 async function init() {
   try {
-    db = await openSave()
+    db = await openSave(profile.id)
     const [history, active, loaded] = await db.read()
     rounds = history
     stats = totals(rounds)
@@ -1072,7 +1104,7 @@ async function connectWatch() {
       return
     }
     stride = input.valueAsNumber
-    localStorage.setItem('stride', String(stride))
+    localStorage.setItem(registry.strideKey, String(stride))
   }
   connecting = true
   setButtons()

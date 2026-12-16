@@ -149,9 +149,9 @@ export function totals(rounds) {
   return sum
 }
 
-export async function openSave() {
+export async function openSave(profile = 'default') {
   const db = await new Promise((resolve, reject) => {
-    const req = indexedDB.open('schrittstadt', 1)
+    const req = indexedDB.open(profile === 'default' ? 'schrittstadt' : 'schrittstadt.' + profile, 1)
     req.onupgradeneeded = () => {
       req.result.createObjectStore('rounds', { autoIncrement: true })
       req.result.createObjectStore('current')

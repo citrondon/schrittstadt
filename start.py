@@ -4,6 +4,10 @@
 import argparse
 import functools
 import json
+import os
+import sys
+import shutil
+import subprocess
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import urllib.request
@@ -38,7 +42,9 @@ class Game(SimpleHTTPRequestHandler):
         except FileNotFoundError:
             result = {"error": "Bitte zuerst die Uhr mit ./uhr.py einrichten."}
         except OSError:
-            result = {"error": "Empfänger nicht erreichbar. Rechneradresse mit ./uhr.py aktualisieren."}
+            result = {
+                "error": "Empfänger nicht erreichbar. Rechneradresse mit ./uhr.py aktualisieren."
+            }
         data = json.dumps(result).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -47,12 +53,41 @@ class Game(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def desktop_entry():
+    # Keep shortcuts outside the read-only AppImage mount.
+    if not getattr(sys, "frozen", False) or not os.environ.get("APPIMAGE"):
+        return
+    apps = Path.home() / ".local/share/applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    icon = apps / "schrittstadt.png"
+    shutil.copyfile(site / "icon.png", icon)
+    path = os.environ["APPIMAGE"].replace("%", "%%")
+    if any(c in path for c in '\n\r"\`$\\'):
+        return
+    entry = apps / "schrittstadt.desktop"
+    entry.write_text(
+        f'[Desktop Entry]\nType=Application\nName=Schrittstadt\nExec="{path}"\nIcon={icon}\nCategories=Game;SportsGame;\n'
+    )
+    entry.chmod(0o755)
+    if shutil.which("xdg-user-dir"):
+        desktop = Path(
+            subprocess.check_output(["xdg-user-dir", "DESKTOP"], text=True).strip()
+        )
+        if desktop.is_dir() and desktop != Path.home() and desktop.is_absolute():
+            shutil.copy(entry, desktop / entry.name)
+
+
 site = Path(__file__).resolve().parent / "dist"
 port = 8731
 url = f"http://127.0.0.1:{port}/"
 parser = argparse.ArgumentParser(description="Schrittstadt lokal starten")
 parser.add_argument("--no-browser", action="store_true")
 options = parser.parse_args()
+if not options.no_browser:
+    try:
+        desktop_entry()
+    except (OSError, subprocess.SubprocessError):
+        pass
 handler = functools.partial(Game, directory=site)
 try:
     server = ThreadingHTTPServer(("127.0.0.1", port), handler)
@@ -62,7 +97,9 @@ except OSError:
             if b"<title>Schrittstadt</title>" not in response.read(2048):
                 raise ValueError()
     except (OSError, ValueError):
-        raise SystemExit(f"Port {port} ist belegt. Bitte zuerst die andere Anwendung beenden.")
+        raise SystemExit(
+            f"Port {port} ist belegt. Bitte zuerst die andere Anwendung beenden."
+        )
     print("Schrittstadt läuft bereits auf", url)
     if not options.no_browser:
         webbrowser.open(url)
